@@ -27,19 +27,19 @@ class Debugger
 
 	public const CookieSecret = 'tracy-debug';
 
-	/** @deprecated use Debugger::Version */
+	#[\Deprecated('use Debugger::Version', since: '2.10.5')]
 	public const VERSION = self::Version;
 
-	/** @deprecated use Debugger::Development */
+	#[\Deprecated('use Debugger::Development', since: '2.10.5')]
 	public const DEVELOPMENT = self::Development;
 
-	/** @deprecated use Debugger::Production */
+	#[\Deprecated('use Debugger::Production', since: '2.10.5')]
 	public const PRODUCTION = self::Production;
 
-	/** @deprecated use Debugger::Detect */
+	#[\Deprecated('use Debugger::Detect', since: '2.10.5')]
 	public const DETECT = self::Detect;
 
-	/** @deprecated use Debugger::CookieSecret */
+	#[\Deprecated('use Debugger::CookieSecret', since: '2.10.5')]
 	public const COOKIE_SECRET = self::CookieSecret;
 
 	/** in production mode is suppressed any debugging output */
@@ -93,7 +93,7 @@ class Debugger
 	/** theme for dump() */
 	public static string $dumpTheme = 'light';
 
-	/** @deprecated */
+	#[\Deprecated(since: '2.4')]
 	public static $maxLen;
 
 	/********************* logging ****************d*g**/
