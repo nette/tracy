@@ -28,7 +28,7 @@ emits **markdown for agents** (automated browsers via `navigator.webdriver`, or 
 client sending an `X-Tracy-Agent` header) instead of HTML.
 
 - **PHP Version**: 8.2 - 8.6
-- **Package**: `tracy/tracy` (currently v2.12)
+- **Package**: `tracy/tracy` (currently v2.13)
 
 ## Essential Commands
 
