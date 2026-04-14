@@ -47,6 +47,25 @@ Tracy.activate = (elem) => {
 	});
 };
 
+// registry of CSS sources filled by the loader (DeferredContent, Dumper::renderAssets)
+Tracy.css = Tracy.css || {};
+
+// memoized constructed stylesheets, one instance per document
+Tracy.styleSheet = (name) => {
+	let sheets = Tracy.styleSheets = Tracy.styleSheets || {};
+	if (!sheets[name]) {
+		sheets[name] = (new CSSStyleSheet);
+		sheets[name].replaceSync(Tracy.css[name] || '');
+	}
+	return sheets[name];
+};
+
+// adopts named stylesheets into a Document or ShadowRoot, without duplicates
+Tracy.adoptStyleSheets = (root, names) => {
+	let sheets = names.map(Tracy.styleSheet).filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
+	root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
+};
+
 if (!Tracy.helpers) {
 	init();
 	Tracy.helpers = true;
