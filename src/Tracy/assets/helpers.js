@@ -5,7 +5,7 @@ function init() {
 		document.addEventListener(
 			'click',
 			(e) => {
-				e.target.closest('a[href^="editor:"]')?.setAttribute('target', '_blank');
+				Tracy.retarget(e).closest('a[href^="editor:"]')?.setAttribute('target', '_blank');
 			},
 			true,
 		);
@@ -15,6 +15,9 @@ function init() {
 
 let Tracy = window.Tracy = window.Tracy || {};
 let nonce = document.currentScript?.nonce;
+
+// returns the real event target even when the event crossed a shadow DOM boundary
+Tracy.retarget = (e) => e.composedPath()[0] ?? e.target;
 
 // converts HTML to nodes, styles get the nonce before the browser checks them
 Tracy.createFragment = (html) => {
