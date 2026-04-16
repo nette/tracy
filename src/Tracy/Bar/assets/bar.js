@@ -33,7 +33,7 @@ function restoreJSON(key) {
 class Panel {
 	constructor(id) {
 		this.id = id;
-		this.elem = document.getElementById(this.id);
+		this.elem = Debug.shadow.querySelector('#' + CSS.escape(this.id));
 		this.elem.Tracy = this.elem.Tracy || {};
 	}
 
@@ -45,7 +45,7 @@ class Panel {
 		elem.tracyContent = elem.dataset.tracyContent;
 		elem.append(Tracy.createFragment(elem.tracyContent));
 		delete elem.dataset.tracyContent;
-		Tracy.Dumper.init(Debug.layer);
+		Tracy.Dumper.init(Debug.shadow);
 		Tracy.activate(elem);
 
 		draggable(elem, {
@@ -169,14 +169,17 @@ class Panel {
 		script.src = baseUrl + '_tracy_bar=js&XDEBUG_SESSION_STOP=1';
 		script.async = true;
 		script.nonce = nonce;
-		script.addEventListener('load', () => win.Tracy.Dumper.init());
+		script.addEventListener('load', () => {
+			win.Tracy.adoptStyleSheets(doc, ['shared', 'bar']);
+			win.Tracy.Dumper.init();
+		});
 		doc.head.appendChild(script);
 
 		let meta = this.elem.parentElement.lastElementChild;
-		doc.body.replaceChildren(Tracy.createFragment('<tracy-div itemscope>'
+		doc.body.replaceChildren(Tracy.createFragment('<div itemscope>'
 			+ '<div class="tracy-panel tracy-mode-window" id="' + this.elem.id + '">' + this.elem.tracyContent + '</div>'
 			+ meta.outerHTML
-			+ '</tracy-div>'));
+			+ '</div>'));
 		Tracy.activate(doc.body);
 		if (this.elem.querySelector('h1')) {
 			doc.title = this.elem.querySelector('h1').textContent;
@@ -263,7 +266,7 @@ Panel.zIndexCounter = 1;
 class Bar {
 	init() {
 		this.id = 'tracy-debug-bar';
-		this.elem = document.getElementById(this.id);
+		this.elem = Debug.shadow.querySelector('#' + this.id);
 
 		draggable(this.elem, {
 			handles: this.elem.querySelectorAll('li:first-child'),
@@ -367,7 +370,7 @@ class Bar {
 
 
 	close() {
-		document.getElementById('tracy-debug').style.display = 'none';
+		Debug.host.style.display = 'none';
 	}
 
 
@@ -406,15 +409,26 @@ class Debug {
 	static init(content) {
 		Debug.bar = new Bar;
 		Debug.panels = {};
+
+		// Shadow DOM for CSS isolation
+		let host = document.createElement('tracy-bar');
+		Debug.host = host;
+		let shadow = host.attachShadow({ mode: 'open' });
+		Debug.shadow = shadow;
+		Tracy.adoptStyleSheets(shadow, ['shared', 'bar']);
+
+		// #tracy-debug wrapper is kept for backward compatibility of third-party panel CSS
 		Debug.layer = document.createElement('tracy-div');
 		Debug.layer.setAttribute('id', 'tracy-debug');
 		Debug.layer.append(Tracy.createFragment(content));
-		(document.body || document.documentElement).appendChild(Debug.layer);
+		shadow.appendChild(Debug.layer);
+
+		(document.body || document.documentElement).appendChild(host);
 		Tracy.activate(Debug.layer);
-		Debug.layer.style.display = 'block';
+		host.style.display = 'block';
 		Debug.bar.init();
 
-		Debug.layer.querySelectorAll('.tracy-panel').forEach((panel) => {
+		Debug.shadow.querySelectorAll('.tracy-panel').forEach((panel) => {
 			Debug.panels[panel.id] = new Panel(panel.id);
 			Debug.panels[panel.id].restorePosition();
 		});
@@ -457,7 +471,7 @@ class Debug {
 		Tracy.activate(Debug.layer);
 		let ajaxBar = Debug.bar.elem.querySelector('.tracy-row:last-child');
 
-		Debug.layer.querySelectorAll('.tracy-panel').forEach((panel) => {
+		Debug.shadow.querySelectorAll('.tracy-panel').forEach((panel) => {
 			if (!Debug.panels[panel.id]) {
 				Debug.panels[panel.id] = new Panel(panel.id);
 				Debug.panels[panel.id].restorePosition();
@@ -687,3 +701,8 @@ Tracy.DebugBar = Bar;
 Tracy.Debug = Debug;
 Tracy.currentPanel = null; // the panel whose inline script is running
 Tracy.getAjaxHeader = () => requestId + '_' + ajaxCounter++;
+
+// dumps in the light DOM of the host page; the panel popup styles them by the bar sheet
+if (document.body?.id !== 'tracy-debug') {
+	Tracy.adoptStyleSheets(document, ['dump']);
+}

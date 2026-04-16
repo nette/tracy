@@ -40,6 +40,7 @@ class Toggle {
 
 		el.dispatchEvent(new CustomEvent('tracy-beforetoggle', {
 			bubbles: true,
+			composed: true,
 			detail: { collapsed: !expand, originalEvent: e },
 		}));
 
@@ -47,7 +48,7 @@ class Toggle {
 			ref = '+';
 		} else if (ref.substr(0, 1) === '#') {
 			let panel = el.closest('.tracy-panel'); // panels of AJAX requests repeat the same ids
-			dest = panel?.querySelector(ref) ? panel : document;
+			dest = panel?.querySelector(ref) ? panel : el.getRootNode();
 		}
 		ref = ref.match(/(\^\s*([^+\s]*)\s*)?(\+\s*(\S*)\s*)?(.*)/);
 		dest = ref[1] ? dest.parentNode : dest;
@@ -60,6 +61,7 @@ class Toggle {
 
 		el.dispatchEvent(new CustomEvent('tracy-toggle', {
 			bubbles: true,
+			composed: true,
 			detail: { relatedTarget: dest, collapsed: !expand, originalEvent: e },
 		}));
 	}
