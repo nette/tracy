@@ -25,8 +25,11 @@ Tracy.css = Tracy.css || {};
 Tracy.styleSheet = (name) => {
 	let sheets = Tracy.styleSheets = Tracy.styleSheets || {};
 	if (!sheets[name]) {
+		if (Tracy.css[name] === undefined) { // the registry must be filled before any sheet is used
+			throw new Error('Tracy: unknown stylesheet ' + name);
+		}
 		sheets[name] = (new CSSStyleSheet);
-		sheets[name].replaceSync(Tracy.css[name] || '');
+		sheets[name].replaceSync(Tracy.css[name]);
 	}
 	return sheets[name];
 };

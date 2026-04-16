@@ -15,6 +15,8 @@ const
 	HINT_CTRL = 'Ctrl-Click to open in editor',
 	HINT_ALT = 'Alt-Click to expand/collapse all child nodes';
 
+const hoverRoots = new WeakSet;
+
 class Dumper {
 	static init(context) {
 		// full lazy
@@ -47,6 +49,12 @@ class Dumper {
 			});
 			// <meta> must be left for debug bar panel content
 		});
+
+		let root = context ? context.getRootNode() : document;
+		if (!hoverRoots.has(root)) {
+			hoverRoots.add(root);
+			initHover(root);
+		}
 
 		if (Dumper.inited) {
 			return;
@@ -113,39 +121,40 @@ class Dumper {
 			}
 		});
 
-		document.addEventListener('mouseover', (e) => {
-			let target = Tracy.retarget(e);
-			if (!target.matches('.tracy-dump *')) {
-				return;
-			}
-
-			let el;
-
-			if (target.matches('.tracy-dump-hash') && (el = target.closest('tracy-div'))) {
-				el.querySelectorAll('.tracy-dump-hash').forEach((el) => {
-					if (el.textContent === target.textContent) {
-						el.classList.add('tracy-dump-highlight');
-					}
-				});
-				return;
-			}
-
-			if ((el = target.closest('.tracy-toggle')) && !el.title) {
-				el.title = HINT_ALT;
-			}
-		});
-
-		document.addEventListener('mouseout', (e) => {
-			let target = Tracy.retarget(e);
-			if (target.matches('.tracy-dump-hash')) {
-				document.querySelectorAll('.tracy-dump-hash.tracy-dump-highlight').forEach((el) => {
-					el.classList.remove('tracy-dump-highlight');
-				});
-			}
-		});
-
 		Tracy.Toggle.init();
 	}
+}
+
+
+// mouseover & mouseout between two elements of one shadow tree never leave it, so each root listens on its own
+function initHover(root) {
+	root.addEventListener('mouseover', (e) => {
+		if (!e.target.matches('.tracy-dump *')) {
+			return;
+		}
+
+		if (e.target.matches('.tracy-dump-hash')) {
+			root.querySelectorAll('.tracy-dump-hash').forEach((el) => {
+				if (el.textContent === e.target.textContent) {
+					el.classList.add('tracy-dump-highlight');
+				}
+			});
+			return;
+		}
+
+		let el;
+		if ((el = e.target.closest('.tracy-toggle')) && !el.title) {
+			el.title = HINT_ALT;
+		}
+	});
+
+	root.addEventListener('mouseout', (e) => {
+		if (e.target.matches('.tracy-dump-hash')) {
+			root.querySelectorAll('.tracy-dump-hash.tracy-dump-highlight').forEach((el) => {
+				el.classList.remove('tracy-dump-highlight');
+			});
+		}
+	});
 }
 
 
@@ -392,6 +401,32 @@ function UnknownEntityException() {}
 
 let Tracy = window.Tracy = window.Tracy || {};
 Tracy.Dumper = Tracy.Dumper || Dumper;
+
+if (!customElements.get('tracy-dump')) {
+	customElements.define('tracy-dump', class extends HTMLElement {
+		connectedCallback() {
+			if (this.shadowRoot) {
+				return;
+			}
+			if (document.readyState === 'loading') { // parser-created element may not have its children yet
+				document.addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true });
+				return;
+			}
+
+			let shadow = this.attachShadow({ mode: 'open' });
+			Tracy.adoptStyleSheets(shadow, ['shared']);
+
+			// move only non-style/script children into shadow root
+			Array.from(this.childNodes).forEach((child) => {
+				if (child.nodeType !== 1 || (child.tagName !== 'STYLE' && child.tagName !== 'SCRIPT')) {
+					shadow.appendChild(child);
+				}
+			});
+
+			Tracy.Dumper.init(shadow);
+		}
+	});
+}
 
 function init() {
 	Tracy.Dumper.init();
