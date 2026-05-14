@@ -5,7 +5,6 @@
 /* shadow DOM host */
 :host {
 	--tracy-space: 10px;
-	direction: ltr;
 	display: none;
 }
 
