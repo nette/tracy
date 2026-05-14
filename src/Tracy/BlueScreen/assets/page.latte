@@ -3,6 +3,7 @@
 {varType Throwable $exception}
 {varType ?string $nonce}
 {varType string $css}
+{varType string $documentCss}
 {varType string $js}
 {varType string $source}
 {do $title = $blueScreen->getExceptionTitle($exception)}
@@ -29,6 +30,7 @@
 	<!-- {$source} -->
 
 	<style class="tracy-debug" nonce={$nonce}>{str_replace('</', '<\/', $css)|noescape}</style>
+	<style nonce={$nonce}>{str_replace('</', '<\/', $documentCss)|noescape}</style>
 </head>
 
 

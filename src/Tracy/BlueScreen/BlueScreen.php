@@ -229,16 +229,24 @@ class BlueScreen
 		$dump = $this->getDumper();
 		$agentDump = $this->getAgentDumper();
 
-		$css = array_map(file_get_contents(...), [
-			__DIR__ . '/../assets/reset.css',
-			__DIR__ . '/assets/bluescreen.css',
-			__DIR__ . '/../assets/toggle.css',
-			__DIR__ . '/../assets/table-sort.css',
-			__DIR__ . '/../assets/tabs.css',
-			__DIR__ . '/../Dumper/assets/dumper.css',
-			...Debugger::$customCssFiles,
-		]);
+		// the <style> serves the document until bluescreen.js moves it into the shadow root;
+		// layers order Tracy's own sheets, custom CSS stays unlayered
+		$css = [
+			'@layer tracy-base, tracy-components;@layer tracy-base{',
+			...array_map(file_get_contents(...), [
+				__DIR__ . '/../assets/reset.css',
+				__DIR__ . '/../assets/toggle.css',
+				__DIR__ . '/../assets/table-sort.css',
+				__DIR__ . '/../assets/tabs.css',
+				__DIR__ . '/../Dumper/assets/dumper.css',
+			]),
+			'}@layer tracy-components{',
+			file_get_contents(__DIR__ . '/assets/bluescreen.css'),
+			'}',
+			...array_map(file_get_contents(...), Debugger::$customCssFiles),
+		];
 		$css = Helpers::minifyCss(implode('', $css));
+		$documentCss = Helpers::minifyCss((string) file_get_contents(__DIR__ . '/assets/document.css'));
 
 		$js = array_map(fn($file) => '(function(){' . file_get_contents($file) . '})();', [
 			__DIR__ . '/../assets/toggle.js',

@@ -16,12 +16,10 @@ class BlueScreen {
 
 		if (ajax) { // injected into a host page
 			Tracy.adoptStyleSheets(shadow, ['shared', 'bluescreen']);
-			// all bluescreen rules are scoped to .tracy-bs which lives in the shadow root,
-			// document-level adoption only activates the html.tracy-bs-visible rules
-			Tracy.adoptStyleSheets(document, ['bluescreen']);
-		} else { // standalone error page, styles are in document.head so the page works without JavaScript
+			Tracy.adoptStyleSheets(document, ['bluescreen-document']);
+		} else { // standalone error page, styles are in the document so the page works without JavaScript
 			document.querySelectorAll('style.tracy-debug').forEach((s) => {
-				shadow.appendChild(s.cloneNode(true));
+				shadow.appendChild(s);
 			});
 		}
 
