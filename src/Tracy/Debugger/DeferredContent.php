@@ -122,19 +122,21 @@ final class DeferredContent
 
 	private function buildJsCss(): string
 	{
-		$sharedCss = array_map(file_get_contents(...), [
-			__DIR__ . '/../assets/reset.css',
-			__DIR__ . '/../assets/toggle.css',
-			__DIR__ . '/../assets/table-sort.css',
-			__DIR__ . '/../assets/tabs.css',
-			__DIR__ . '/../Dumper/assets/dumper.css',
-			...Debugger::$customCssFiles,
-		]);
-		$dumpCss = file_get_contents(__DIR__ . '/../assets/toggle.css') // for dumps in the light DOM of the host page
+		// layers order Tracy's own sheets inside shadow roots, custom CSS stays unlayered so that it overrides them
+		$sharedCss = '@layer tracy-base, tracy-components;@layer tracy-base{'
+			. implode('', array_map(file_get_contents(...), [
+				__DIR__ . '/../assets/reset.css',
+				__DIR__ . '/../assets/toggle.css',
+				__DIR__ . '/../assets/table-sort.css',
+				__DIR__ . '/../assets/tabs.css',
+				__DIR__ . '/../Dumper/assets/dumper.css',
+			]))
+			. '}' . implode('', array_map(file_get_contents(...), Debugger::$customCssFiles));
+		$dumpCss = file_get_contents(__DIR__ . '/../assets/toggle.css') // unlayered, for dumps in the light DOM of the host page
 			. file_get_contents(__DIR__ . '/../Dumper/assets/dumper.css');
-		$barCss = file_get_contents(__DIR__ . '/../Bar/assets/bar.css') ?: throw new \RuntimeException('Cannot read bar.css');
-		$bsCss = file_get_contents(__DIR__ . '/../BlueScreen/assets/bluescreen.css')
-			?: throw new \RuntimeException('Cannot read bluescreen.css');
+		$barCss = '@layer tracy-components{' . file_get_contents(__DIR__ . '/../Bar/assets/bar.css') . '}';
+		$bsCss = '@layer tracy-components{' . file_get_contents(__DIR__ . '/../BlueScreen/assets/bluescreen.css') . '}';
+		$bsDocumentCss = (string) file_get_contents(__DIR__ . '/../BlueScreen/assets/document.css');
 
 		$js1 = array_map(fn($file) => '(function() {' . file_get_contents($file) . '})();', [
 			__DIR__ . '/../assets/helpers.js', // must run first, defines the Tracy.css registry helpers
@@ -153,10 +155,11 @@ final class DeferredContent
 (function(){
 	var Tracy = window.Tracy = window.Tracy || {};
 	Tracy.css = Object.assign(Tracy.css || {}, {
-		shared: " . Helpers::jsonEncode(Helpers::minifyCss(implode('', $sharedCss))) . ',
+		shared: " . Helpers::jsonEncode(Helpers::minifyCss($sharedCss)) . ',
 		dump: ' . Helpers::jsonEncode(Helpers::minifyCss($dumpCss)) . ',
 		bar: ' . Helpers::jsonEncode(Helpers::minifyCss($barCss)) . ',
-		bluescreen: ' . Helpers::jsonEncode(Helpers::minifyCss($bsCss)) . '
+		bluescreen: ' . Helpers::jsonEncode(Helpers::minifyCss($bsCss)) . ",
+		'bluescreen-document': " . Helpers::jsonEncode(Helpers::minifyCss($bsDocumentCss)) . '
 	});})
 ();
 ' . implode('', $js1) . implode('', $js2);

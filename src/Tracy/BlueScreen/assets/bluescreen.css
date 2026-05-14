@@ -7,13 +7,6 @@
 	display: contents;
 }
 
-html.tracy-bs-visible,
-html.tracy-bs-visible body {
-	display: block;
-	overflow: auto;
-	position: static;
-}
-
 .tracy-bs {
 	font: 9pt/1.5 Verdana, sans-serif;
 	background: white;
@@ -425,4 +418,3 @@ html.tracy-bs-visible body {
 		overflow: auto;
 	}
 }
-

@@ -1,0 +1,11 @@
+/**
+ * This file is part of the Tracy (https://tracy.nette.org)
+ */
+
+/* host document while the BlueScreen is shown */
+html.tracy-bs-visible,
+html.tracy-bs-visible body {
+	display: block;
+	overflow: auto;
+	position: static;
+}
