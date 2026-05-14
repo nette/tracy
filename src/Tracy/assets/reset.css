@@ -2,6 +2,12 @@
  * This file is part of the Tracy (https://tracy.nette.org)
  */
 
+/* nothing is inherited from the host page and UA styles of the host element are undone; custom properties are kept */
+:host {
+	all: initial;
+	direction: ltr; /* not covered by all */
+}
+
 :root,
 :host {
 	--tracy-space: 16px;

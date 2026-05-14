@@ -13,6 +13,11 @@
 	}
 }
 
+/* shadow DOM host of a standalone dump */
+:host(tracy-dump) {
+	display: block;
+}
+
 /* the theme class sets the color-scheme, which picks the light or dark value; a dump without one is light */
 .tracy-dump {
 	color-scheme: light;
