@@ -18,7 +18,9 @@ error handler (errors within `error_reporting()` become `ErrorException`s,
 throwing panel is caught and replaced with an "Error in `<id>`" panel.
 `renderAgent()` produces the markdown line `Tracy Bar | <ms> | <MB>` plus each
 panel's *optional* `getAgentInfo()` (declared on `IBarPanel` only as `@method`,
-probed via `method_exists`); a throwing one is replaced with an error line.
+probed via `method_exists`; there is no separate interface). It isolates each
+panel too: a throwing `getAgentInfo()` becomes the line
+`Error in panel <id>: <message>`.
 
 The built-in panels are `DefaultBarPanel`s backed by `.phtml` templates: `info` and
 `warnings` (registered when the Bar is created; `warnings` is filled by
@@ -35,13 +37,29 @@ Panel element ids are `tracy-debug-panel-<id>` with a per-partial suffix
 the DOM; bar.js keys `Debug.panels[]` and tab `rel` attributes on exactly these
 strings (see js-contract.md).
 
-The rows repeat the same panel markup, ids included, so a panel's inline script must
-search within its own panel, not the document. While it runs, `Tracy.currentPanel` is
-that panel's element: `let panel = window.Tracy?.currentPanel ?? document;`. The
-fallback covers older Tracy and the standalone BlueScreen, where the scripts run
-before the bundle and `document` is the right root. Like `document.currentScript`,
-it is valid only during that synchronous run (null afterwards), so a script stores
-it for its handlers.
+## Panels live in a shadow root
+
+The Bar is a `<tracy-bar>` shadow host (js-contract.md), which constrains what a
+panel's own markup can rely on:
+
+- **Styling:** a `<style>` inside the panel HTML and `Debugger::$customCssFiles`
+  (unlayered in the `shared` sheet, so it beats Tracy's layered CSS) apply; CSS in
+  the application's stylesheets does not reach the panels. Selectors prefixed with
+  `#tracy-debug` match thanks to the `<tracy-div id="tracy-debug">` wrapper
+  inside the root, and `body#tracy-debug` in the popup window.
+- **Scripts** cannot find panel elements through `document.getElementById` /
+  `querySelector`. While a panel's inline script runs, `Tracy.currentPanel` is
+  that panel's element, so the script searches within it:
+  `let panel = window.Tracy?.currentPanel ?? document;`. The fallback covers
+  older Tracy and the standalone BlueScreen, where the scripts run before the
+  bundle and `document` is the right root. Like `document.currentScript`, it is
+  valid only during that synchronous run (null afterwards), so a script stores it
+  for its handlers. Searching the panel, not the root, matters: AJAX rows repeat
+  the same panel markup, ids included. `document.currentScript` is a copy outside
+  the panel (`Tracy.activate`, see js-contract.md). Listeners on the document must
+  read the target through `Tracy.retarget(e)`.
+- The panel popup window (`Panel.toWindow()`) is an ordinary document without a
+  shadow root, and gets the same `shared` + `bar` sheets.
 
 ## Rendering is mode-dependent
 
