@@ -92,3 +92,27 @@ path) and `above` (already rendered) by id, labelling a ref `RECURSION` for a tr
 cycle; the `see above` / `see below` labels for a non-cyclic repeat exist only in
 `lazy = false` (text) output — in HTML the repeat is a collapsed ref expanded by the
 client.
+
+## In the browser
+
+Where a dump ends up decides how it is styled (mechanics in js-contract.md):
+
+- **`Debugger::dump()`** wraps the HTML in `<tracy-dump>`, a custom element that
+  moves it into its own shadow root and adopts the `shared` sheet.
+- **`Dumper::dump()` / `toHtml()`** output stays in the page's light DOM, exposed to
+  the page's CSS. It is styled by `<style class="tracy-dump-style">` that
+  `Dumper::renderAssets()` prints once per request: class-scoped toggle + dumper
+  CSS, unlayered and without `reset.css`, which must not reach the page. The same
+  style covers a `<tracy-dump>` until it is upgraded. `toHtml()` prints no assets;
+  with the Bar on, its bundle adopts the same CSS into the document as soon as it
+  runs (the `dump` registry entry).
+- `renderAssets()` adds the script (helpers, toggle, dumper, plus the `shared`
+  registry entry) only when `!Debugger::isEnabled() || !Debugger::$showBar`;
+  otherwise it relies on the Bar's bundle arriving later in the page.
+- Bar panels and the BlueScreen render their dumps inside their own shadow roots.
+
+Themes: `Renderer` emits the class `tracy-<theme>` (`Debugger::$dumpTheme`, default
+`light`). `dumper.css` defines every colour once as a `light-dark()` custom property
+on `.tracy-dump`, and the theme class only sets `color-scheme`: `tracy-dark` →
+`dark`, `tracy-auto` → `light dark` (follows the user's preference), anything else
+→ light. A new colour must be such a pair, not a per-theme rule.

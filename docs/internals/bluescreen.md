@@ -79,4 +79,5 @@ template renders each dump; its serialized form is written only at the very end 
 `content.phtml` into `<meta itemprop=tracy-snapshot …>`. Moving that meta tag
 before the dumps (or dumping after it) silently breaks collapsed-dump expansion.
 dumper.js applies the snapshot to `meta.parentElement`'s subtree, so the meta must
-also stay a direct child of `<tracy-div id=tracy-bs>`.
+also stay a direct child of `div.tracy-bs#tracy-bs`, the element bluescreen.js
+moves into the `<tracy-bs>` shadow root (see js-contract.md).

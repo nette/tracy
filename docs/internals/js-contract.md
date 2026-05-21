@@ -1,10 +1,11 @@
 # The PHP ↔ JS contract
 
-Tracy's client side (`bar.js`, `bluescreen.js`, `dumper.js`, `toggle.js`, …) and
-its PHP side are coupled **entirely by strings** — function names, element ids,
-attribute names, storage keys. Nothing checks the two sides against each other;
-renaming either side breaks the other silently at runtime. This file lists the
-load-bearing names.
+Tracy's client side (`helpers.js`, `bar.js`, `bluescreen.js`, `dumper.js`,
+`toggle.js`, …) and its PHP side are coupled **entirely by strings** — function
+names, element ids, attribute names, registry and storage keys. Nothing checks the
+two sides against each other; renaming either side breaks the other silently at
+runtime. This file lists the load-bearing names and the Shadow DOM / CSS model
+they live in.
 
 ## Entry points: PHP emits JS calls as text
 
@@ -25,6 +26,95 @@ others take a single HTML string. Inline `<script>`s inside injected HTML
 fragments are executed by `evalScripts` — at most once each (`tracyEvaluated`
 flag, since it re-runs on every init/loadAjax), and only scripts with no `type`
 attribute or a JavaScript MIME type (a present but empty `type=""` is skipped).
+It runs a copy appended to the owner document's body, so `document.currentScript`
+is that copy, not the original inside the shadow root. A Bar panel's scripts run
+when the panel is first opened (`Panel.init`), not when the Bar loads.
+
+## Shadow DOM: three hosts, one per module
+
+Tracy's UI lives in open shadow roots, so neither side's CSS reaches the other:
+
+- **`<tracy-bar>`** (`Debug.init`): `Debug.host` / `Debug.shadow`. Inside the root
+  sits `<tracy-div id="tracy-debug">` (`Debug.layer`) holding `#tracy-debug-bar`
+  and the panels; the wrapper exists only so third-party panel CSS prefixed with
+  `#tracy-debug` matches. The host is shown as a `popover="manual"` in the
+  top layer where the Popover API exists (above any page z-index; a modal
+  `<dialog>` opened later still covers it and makes it inert); `bar.css` gives `:host` `display: none` until `Debug.init` sets it.
+- **`<tracy-bs>`** (`BlueScreen.init`): `BlueScreen.host` / `BlueScreen.shadow`.
+  The template renders `div.tracy-bs#tracy-bs` into the light DOM and `init` moves
+  it into the root — so `init` must run after the markup is in the document.
+  `loadAjax` removes a previous `<tracy-bs>` first.
+- **`<tracy-dump>`** (custom element in dumper.js): wraps only `Debugger::dump()`
+  output in HTML mode. Its `connectedCallback` attaches the root, moves every child
+  except `<style>`/`<script>` into it and calls `Dumper.init(shadow)`; while
+  `document.readyState === 'loading'` it waits for `DOMContentLoaded`, because a
+  parser-created element may not have its children yet. `Dumper::dump()` /
+  `toHtml()` output itself is plain light DOM with no isolation.
+
+Consequences every script must respect:
+
+- **`document.querySelector`/`getElementById` cannot see Tracy's elements.** Query
+  through the root (`Debug.shadow`, `BlueScreen.shadow`, `el.getRootNode()`); bar.js
+  reaches panels as `Debug.panels[<element id>].elem`.
+- **Document-level listeners must use `Tracy.retarget(e)`** (`composedPath()[0]`);
+  `e.target` is retargeted to the host. Toggle, Dumper, Tabs, TableSort and the
+  Opera editor-link fix all listen on the document and depend on it.
+- **`mouseover`/`mouseout` between two elements of one shadow tree never leave it**
+  (their `relatedTarget` is in the same tree), so the Dumper's hover listeners are
+  registered on every root `Dumper.init()` sees, once per root, and read `e.target`.
+- **Custom events must be `composed: true`** or they stop at the shadow root
+  (`tracy-beforetoggle` / `tracy-toggle` are).
+- **`querySelectorAll` does not pierce roots**: `Dumper.init(root)` is called per
+  root (`Panel.init`, `BlueScreen.init`, `<tracy-dump>`) besides the
+  document-wide `Dumper.init()` on load, which handles light-DOM dumps.
+- Every bundle may load into the same window more than once (the dump script and
+  the Bar bundle): `Tracy.css`, `Tracy.Toggle`, `Tracy.Dumper`,
+  `Tracy.BlueScreen` and the `tracy-dump` element are defined only if missing.
+
+## CSS: the registry, constructed sheets and cascade layers
+
+The bundles carry CSS as **strings in the `Tracy.css` registry**, never as a
+`<style>` in the page. `Tracy.styleSheet(name)` builds one constructed
+`CSSStyleSheet` per name and window (memoized, so a later change of the registry
+entry is not picked up) and **throws for a name missing from the registry**;
+`Tracy.adoptStyleSheets(root, names)` adds sheets to a `ShadowRoot` or `Document`
+without duplicates. Ordering invariant: a bundle that adopts sheets fills the
+registry **before** any of its scripts runs.
+
+| Key | Content | Filled by | Adopted by |
+|---|---|---|---|
+| `shared` | `reset`, `toggle`, `table-sort`, `tabs`, `dumper` CSS in layer `tracy-base`, then `Debugger::$customCssFiles` unlayered | `DeferredContent::buildJsCss()`; `Dumper::renderAssets()` (reset + toggle + dumper only, no custom CSS) | every shadow root, the panel popup |
+| `dump` | `toggle` + `dumper` CSS, unlayered | `buildJsCss()` | the host document, for light-DOM dumps (bar.js, when the bundle runs) |
+| `bar` | `bar.css` in `tracy-components` | `buildJsCss()` | `<tracy-bar>`, the panel popup |
+| `bluescreen` | `bluescreen.css` in `tracy-components` | `buildJsCss()` | AJAX `<tracy-bs>` |
+| `bluescreen-document` | `document.css`, unlayered | `buildJsCss()` | the host document (AJAX BlueScreen) |
+
+**Layers apply only to what goes into a shadow root.** There they order Tracy's
+own sheets (`@layer tracy-base, tracy-components` — component `:host` rules
+override `reset.css`'s `:host { all: initial }`) and let unlayered custom CSS
+override both. In the host document, any unlayered page rule beats a layered one,
+so everything reaching the document stays unlayered: the light-DOM dump
+`<style class="tracy-dump-style">` from `Dumper::renderAssets()` and the `dump`
+sheet the Bar adopts for `Dumper::toHtml()` output (class-scoped `toggle` +
+`dumper` CSS only — `reset.css` would leak into the page), and `document.css`.
+
+`reset.css` makes each host inherit nothing from the page (`:host { all: initial;
+direction: ltr }`); custom properties survive `all`, and `--tracy-space` is defined
+on `:root, :host`.
+
+The **standalone BlueScreen page** (`BlueScreen::renderTemplate()`) is the exception
+to "no `<style>`": it puts the CSS (layered Tracy sheets, then unlayered custom
+CSS) into `<style class="tracy-debug">` in `<head>`, so the page renders without
+JavaScript; `BlueScreen.init()` **moves** every `style.tracy-debug` into the shadow
+root, so that `reset.css` stops applying to a page the error interrupted. Only
+`document.css`, in a `<style>` of its own, stays. The AJAX variant adopts `shared` +
+`bluescreen` into the root and `bluescreen-document` into the document.
+
+The **panel popup** (`Panel.toWindow()`) has no shadow root: it loads
+`?_tracy_bar=js` into the new window, adopts `shared` + `bar` into its document
+and sets `body#tracy-debug`, which `bar.css` styles for this case. The same id
+keeps the bundle from adopting the unlayered `dump` sheet there, where it would
+override `bar.css`.
 
 ## Asset endpoints and the requestId round-trip
 
@@ -80,15 +170,18 @@ dumper.js consumes exactly:
 
 Toggling: the `toggle.js` contract is class `tracy-toggle` + class
 `tracy-collapsed` + an optional `data-tracy-ref` mini-selector (`^` = parent /
-`closest`, `+` = next sibling, `#…` = document scope; falls back to `href`, and
-`#`/empty means `+`). It fires bubbling `tracy-beforetoggle` / `tracy-toggle`
-CustomEvents that bar.js, bluescreen.js and dumper.js listen to — the event bus
-between the modules.
+`closest`, `+` = next sibling, `#…` = scope of `el.getRootNode()`, i.e. the shadow
+root; falls back to `href`, and `#`/empty means `+`). It fires bubbling, composed
+`tracy-beforetoggle` / `tracy-toggle` CustomEvents that bar.js, bluescreen.js and
+dumper.js listen to — the event bus between the modules.
 
 ## Other load-bearing names
 
-- Element ids: `tracy-debug-bar`, `tracy-debug`, `tracy-bs`, `tracy-bs-toggle`;
-  the host element is `<tracy-div>` (CSS isolation — no Shadow DOM).
+- Element names: hosts `tracy-bar`, `tracy-bs`, `tracy-dump`; ids
+  `tracy-debug-bar`, `tracy-debug`, `tracy-bs` (also the `Toggle.persist` key);
+  classes `.tracy-bs`, `.tracy-bs-toggle`, `style.tracy-debug`,
+  `style.tracy-dump-style`; the class `tracy-bs-visible` on `<html>`, which
+  `document.css` keys on.
 - Panel wiring (`panels.phtml` ↔ bar.js): `.tracy-panel` with `data-tracy-content`
   (HTML injected by `Panel.init`, entity-escaped, not JSON) and
   `id="tracy-debug-panel-<id><suffix>"`; the tab's `rel` carries the same id
@@ -113,9 +206,11 @@ for a `Content-Security-Policy(-Report-Only)` header with a
 which case no `nonce` attribute is emitted at all. **The CSP header must
 therefore be sent before Tracy renders anything.** The nonce is re-read
 independently at every emission point (loader, `Dumper::renderAssets`, the
-BlueScreen page when rendered to screen, `error.500`, `consoleLog`); the `<style>`
-injected by the js/css bundle reads it off `document.currentScript` at runtime
-instead.
+BlueScreen page when rendered to screen, `error.500`, `consoleLog`). Only a
+script nonce is read; the bundle's CSS needs none, being constructed stylesheets,
+while the `<style>` elements Tracy prints (`style.tracy-dump-style` and both
+`<style>`s of the BlueScreen page) carry the script nonce and depend on the
+page's `style-src` accepting it.
 
 ## `jsonEncode()`'s `$inScript` flag
 

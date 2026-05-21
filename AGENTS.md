@@ -74,14 +74,17 @@ Where the obvious reading of the code is wrong; each line has its seam in
 - **Dumper** (`dumper.md`): describe -> render over a snapshot; cycles are cut at
   describe time and labelled at render time. Only BlueScreen shares one snapshot
   per render; Bar dumps are self-contained.
-- **BlueScreen** (`bluescreen.md`): panels are called once per exception in the
-  chain plus once with `null`; nothing may trigger autoloading while rendering.
+- **BlueScreen** (`bluescreen.md`): panels are called once per rendering, for each
+  exception in the chain plus once with `null`; nothing may trigger autoloading
+  while rendering.
 - **Logger** (`logger.md`): dedup by an `xxh128` hash of the exception chain (an
   existing report is never overwritten); email is throttled through the
   `email-sent` marker.
 - **PHP <-> JS** (`js-contract.md`): the boundary is coupled purely by strings with
-  no static checking; CSS isolation is a `<tracy-div>` host plus an aggressive
-  `reset.css`, no Shadow DOM.
+  no static checking. Bar, BlueScreen and `dump()` live in shadow roots
+  (`document.querySelector` cannot see them, events need `Tracy.retarget()`); CSS
+  travels as strings in the `Tracy.css` registry, adopted as constructed sheets,
+  layered only inside shadow roots.
 - **Two global gates** (`helpers.md`): `Helpers::isHtmlMode()` decides whether
   Tracy may inject into the response, `Helpers::isAgent()` (cookie or
   `X-Tracy-Agent` header) switches the output to markdown.
