@@ -24,6 +24,21 @@ class Toggle {
 				e.stopImmediatePropagation();
 			}
 		});
+
+		// a toggle is focusable as <a href> or by a tabindex given by its creator
+		document.documentElement.addEventListener('keydown', (e) => {
+			let el;
+			if (
+				(e.key === 'Enter' || e.key === ' ')
+				&& !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
+				&& (el = Tracy.retarget(e).closest('.tracy-toggle'))
+			) {
+				Toggle.toggle(el, undefined, e);
+				e.preventDefault(); // also suppresses the synthetic click on links
+				e.stopImmediatePropagation();
+			}
+		});
+
 		Toggle.init = function () {};
 	}
 

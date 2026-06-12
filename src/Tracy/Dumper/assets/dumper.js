@@ -50,6 +50,11 @@ class Dumper {
 			// <meta> must be left for debug bar panel content
 		});
 
+		// toggles rendered on the server are <span>s without a tabindex
+		(context || document).querySelectorAll('.tracy-dump .tracy-toggle:not([tabindex])').forEach((el) => {
+			el.tabIndex = 0;
+		});
+
 		let root = context ? context.getRootNode() : document;
 		if (!hoverRoots.has(root)) {
 			hoverRoots.add(root);
@@ -228,7 +233,7 @@ function build(data, repository, collapsed, parentIds, keyType) {
 		if (count) {
 			let collapsed = count >= COLLAPSE_COUNT;
 			return createEl(null, null, [
-				createEl('span', { class: collapsed ? 'tracy-toggle tracy-collapsed' : 'tracy-toggle' }, ['string']),
+				createEl('span', { class: collapsed ? 'tracy-toggle tracy-collapsed' : 'tracy-toggle', tabindex: 0 }, ['string']),
 				'\n',
 				createEl(
 					'div',
@@ -292,7 +297,7 @@ function build(data, repository, collapsed, parentIds, keyType) {
 		}
 
 		collapsed = collapsed === true || data.collapsed || (data.items && data.items.length >= collapseCount);
-		let toggle = createEl('span', { class: collapsed ? 'tracy-toggle tracy-collapsed' : 'tracy-toggle' }, span);
+		let toggle = createEl('span', { class: collapsed ? 'tracy-toggle tracy-collapsed' : 'tracy-toggle', tabindex: 0 }, span);
 
 		return createEl(null, null, [
 			toggle,

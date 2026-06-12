@@ -53,7 +53,7 @@ echo '		</table>
 
 ';
 if ($packages || $devPackages) /* pos 35:3 */ {
-	echo '		<h2><a class="tracy-toggle tracy-collapsed" data-tracy-ref="^div .tracy-InfoPanel-packages">
+	echo '		<h2><a href="#" class="tracy-toggle tracy-collapsed" data-tracy-ref="^div .tracy-InfoPanel-packages">
 			Composer Packages (';
 	echo Tracy\Helpers::escapeHtml(count($packages)) /* pos 37:24 */;
 	echo Tracy\Helpers::escapeHtml($devPackages ? ' + ' . count($devPackages) . ' dev' : null) /* pos 37:42 */;
