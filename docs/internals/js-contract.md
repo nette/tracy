@@ -173,7 +173,11 @@ Toggling: the `toggle.js` contract is class `tracy-toggle` + class
 `closest`, `+` = next sibling, `#…` = scope of `el.getRootNode()`, i.e. the shadow
 root; falls back to `href`, and `#`/empty means `+`). It fires bubbling, composed
 `tracy-beforetoggle` / `tracy-toggle` CustomEvents that bar.js, bluescreen.js and
-dumper.js listen to — the event bus between the modules.
+dumper.js listen to — the event bus between the modules. Enter/Space activate a
+focused toggle, but toggle.js does not make anything focusable: a toggle is
+focusable as an `<a href>` or through a `tabindex` set by whoever creates it
+(dumper.js sets it on the toggles it builds and, in `Dumper.init`, on
+server-rendered dump toggles).
 
 ## Other load-bearing names
 
