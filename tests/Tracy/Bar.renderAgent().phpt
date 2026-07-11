@@ -15,7 +15,7 @@ test('info line with time and memory', function () {
 	Debugger::$time = microtime(true) - 0.05; // simulate 50 ms
 	$bar = Debugger::getBar();
 	Assert::match(
-		"Tracy Bar | %a% ms | %a% MB\n",
+		"Tracy Bar | %a% ms | %a% MB\n\n## System Info\n%A%",
 		$bar->renderAgent(),
 	);
 });
@@ -151,4 +151,17 @@ test('custom panel contributes, a broken panel does not kill the render', functi
 		$bar->renderAgent(),
 	);
 	Assert::same($obLevel, ob_get_level());
+});
+
+
+test('info panel provides system info for agents', function () {
+	$bar = new Tracy\Bar;
+	$panel = new Tracy\DefaultBarPanel('info');
+	$panel->time = 0.05;
+	$bar->addPanel($panel, 'Tracy:info');
+
+	Assert::match(
+		"Tracy Bar | %a% ms | %a% MB\n\n## System Info\n\n- Execution time: %a%\n%A%- PHP: %a%\n%A%",
+		$bar->renderAgent(),
+	);
 });

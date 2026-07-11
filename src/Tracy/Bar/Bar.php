@@ -101,6 +101,9 @@ class Bar
 			foreach (array_reverse($redirectQueue) as $item) {
 				$content['bar'] .= $item['content']['bar'];
 				$content['panels'] .= $item['content']['panels'];
+			}
+
+			foreach ($redirectQueue as $item) { // chronological order for the console log
 				$contentAgent[] = $item['agent'];
 			}
 

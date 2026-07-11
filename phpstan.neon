@@ -36,6 +36,7 @@ parameters:
 		-
 			identifier: property.notFound
 			paths:
+				- src/Tracy/Bar/dist/info.agent.phtml
 				- src/Tracy/Bar/dist/info.panel.phtml
 				- src/Tracy/Bar/dist/info.tab.phtml
 				- src/Tracy/Bar/panels/info.panel.php
@@ -92,9 +93,9 @@ parameters:
 		# Latte-compiled .phtml templates: PHPStan false positives from generated code patterns
 		-
 			identifier: offsetAccess.notFound
-			message: '#^Offset ''renderSource'' might not exist on array#'
+			message: '#^Offset ''(renderSource|renderPanels)'' might not exist on array#'
 			path: src/Tracy/BlueScreen/dist/agent.phtml
-			count: 3
+			count: 5
 		-
 			identifier: identical.alwaysFalse
 			paths:

@@ -90,6 +90,57 @@ test('caused by section for chained exceptions', function () use ($blueScreen) {
 });
 
 
+test('custom panel agent key is included in agent output', function () {
+	$blueScreen = new Tracy\BlueScreen;
+	$blueScreen->addPanel(fn(?Throwable $e) => $e
+		? [
+			'tab' => 'Database',
+			'panel' => '<pre>SELECT 1</pre>',
+			'agent' => "SELECT 1\nSELECT 2",
+		]
+		: null);
+	$blueScreen->addPanel(fn(?Throwable $e) => $e
+		? [
+			'tab' => 'HTML only',
+			'panel' => '<b>no text key</b>',
+		]
+		: null);
+
+	$output = $blueScreen->renderAgent(new Exception('Oops'));
+	Assert::match("%A%## Database\n\nSELECT 1\nSELECT 2%A%", $output);
+	// dresscode:ignore literals.concatenatedLiterals -- the needle is split to avoid matching this line in the stack trace
+	Assert::notContains('## HTML' . ' only', $output); // panel without 'agent' key gets no section
+});
+
+
+test('panel section follows the exception of the chain it belongs to', function () {
+	$inner = createException('Inner');
+	$blueScreen = new Tracy\BlueScreen;
+	$blueScreen->addPanel(fn(?Throwable $e) => $e === $inner
+		? [
+			'tab' => 'Inner panel',
+			'panel' => '<b>inner</b>',
+			'agent' => 'details of ' . $e->getMessage(),
+		]
+		: null);
+
+	$output = $blueScreen->renderAgent(createException('Outer', 0, $inner));
+	Assert::match("%A%# Exception: Outer%A%## Caused by: Exception: Inner%A%## Inner panel\n\ndetails of Inner%A%", $output);
+	Assert::same(1, preg_match_all('#^details of Inner$#m', $output));
+});
+
+
+test('throwing panel is reported in agent output', function () {
+	$blueScreen = new Tracy\BlueScreen;
+	$blueScreen->addPanel(function (?Throwable $e): array {
+		throw new LogicException('broken panel');
+	});
+
+	$output = $blueScreen->renderAgent(new Exception('Oops'));
+	Assert::match("%A%# Exception: Oops%A%## Error in panel %a%\n\nLogicException: broken panel\nin %a%:%d%%A%", $output);
+});
+
+
 test('environment section hidden when disabled', function () {
 	$bs = new Tracy\BlueScreen;
 	$bs->showEnvironment = false;
