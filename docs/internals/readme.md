@@ -14,7 +14,8 @@ that share little context, so split by seam:
 - **[bluescreen.md](bluescreen.md)** — the error page, repeated panel invocation,
   code highlighting.
 - **[bar.md](bar.md)** — the debug toolbar panel system, inline vs. deferred render.
-- **[logger.md](logger.md)** — file logging, hash-based dedup, email snooze.
+- **[logger.md](logger.md)** — file logging, hash-based dedup, expiration of reports,
+  email snooze.
 - **[js-contract.md](js-contract.md)** — the string-coupled PHP↔JS boundary:
   entry points, the requestId round-trip, the Shadow DOM hosts, the CSS registry
   and cascade layers, Trusted Types, dump attributes, CSP nonce.

@@ -20,6 +20,7 @@ use function is_array, is_string;
  *     email: string|list<string>|null,
  *     fromEmail: string|null,
  *     emailSnooze: string|null,
+ *     reportExpiration: string|null,
  *     logSeverity: int|string|list<string>|null,
  *     editor: string|false|null,
  *     browser: string|null,
@@ -60,6 +61,7 @@ class TracyExtension extends Nette\DI\CompilerExtension
 			'email' => Expect::anyOf(Expect::email(), Expect::listOf('email'))->dynamic(),
 			'fromEmail' => Expect::email()->dynamic(),
 			'emailSnooze' => Expect::string()->dynamic(),
+			'reportExpiration' => Expect::string()->dynamic(),
 			'logSeverity' => Expect::anyOf(Expect::int(), $errorSeverityExpr, Expect::listOf($errorSeverity)),
 			'editor' => Expect::anyOf(Expect::string(), false, null)->dynamic(),
 			'browser' => Expect::string()->dynamic(),
@@ -132,6 +134,7 @@ class TracyExtension extends Nette\DI\CompilerExtension
 				XX,
 			'fromEmail' => 'if ($logger instanceof Tracy\Logger) $logger->fromEmail = ?',
 			'emailSnooze' => 'if ($logger instanceof Tracy\Logger) $logger->emailSnooze = ?',
+			'reportExpiration' => 'if ($logger instanceof Tracy\Logger) $logger->reportExpiration = ?',
 		];
 
 		foreach ($options as $key => $value) {

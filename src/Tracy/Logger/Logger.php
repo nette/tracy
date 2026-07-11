@@ -31,6 +31,9 @@ class Logger implements ILogger
 	/** @var ?callable(mixed $message, string $email): void  handler for sending emails, null disables sending */
 	public $mailer;
 
+	/** @var ?string  time after the last occurrence when an exception report (.html/.md) is deleted, e.g. '30 days', null means never */
+	public $reportExpiration;
+
 	/** @var ?BlueScreen */
 	private $blueScreen;
 
@@ -78,7 +81,42 @@ class Logger implements ILogger
 			$this->sendEmail($message);
 		}
 
+		if ($exceptionFile) {
+			$this->deleteExpiredReports(); // last, so that an invalid $reportExpiration cannot prevent the email
+		}
+
 		return $exceptionFile;
+	}
+
+
+	/**
+	 * Deletes exception reports older than $reportExpiration, at most once a day.
+	 */
+	protected function deleteExpiredReports(): void
+	{
+		if ($this->reportExpiration === null) {
+			return;
+		} elseif (!($expiration = Helpers::parseInterval($this->reportExpiration))) {
+			throw new \InvalidArgumentException("Report expiration must be a positive time interval, '$this->reportExpiration' given.");
+		}
+
+		$marker = $this->directory . '/.tracy-purge';
+		if (@filemtime($marker) > strtotime('-1 day')) { // @ - file may not exist
+			return;
+		}
+
+		$oldest = time() - $expiration;
+		@file_put_contents($marker, ''); // @ - file may not be writable
+		clearstatcache(); // touch() in PHP 8.2 leaves the old time in the cache
+		assert($this->directory !== null);
+		foreach (new \DirectoryIterator($this->directory) as $file) {
+			if (
+				preg_match('#--\d{4}-\d\d-\d\d--\d\d-\d\d--[0-9a-f]{10}\.(html|md)$#D', $file->getFilename()) // name made by getExceptionFile()
+				&& @filemtime($file->getPathname()) < $oldest // @ - file may be deleted by a concurrent process
+			) {
+				@unlink($file->getPathname()); // @ file may have been deleted meanwhile
+			}
+		}
 	}
 
 
@@ -155,14 +193,22 @@ class Logger implements ILogger
 
 
 	/**
-	 * Logs exception to the file if file doesn't exist.
+	 * Logs exception to the file if file doesn't exist, otherwise refreshes its modification time.
 	 * @return string logged error filename
 	 */
 	protected function logException(\Throwable $exception, ?string $file = null): string
 	{
 		$file ??= $this->getExceptionFile($exception);
 		$bs = $this->blueScreen ?? new BlueScreen;
-		$bs->renderToFile($exception, $file, Helpers::findCallerLocation());
+		if (!$bs->renderToFile($exception, $file, Helpers::findCallerLocation())) {
+			// the report already exists, it expires after its last occurrence
+			foreach ([$file, substr($file, 0, -5) . '.md'] as $item) {
+				if (is_file($item)) {
+					@touch($item); // @ - file may not be writable
+				}
+			}
+		}
+
 		return $file;
 	}
 
@@ -177,17 +223,9 @@ class Logger implements ILogger
 			return;
 		}
 
-		if (is_numeric($this->emailSnooze)) {
-			$snooze = (int) $this->emailSnooze;
-		} elseif (($time = strtotime($this->emailSnooze)) !== false) {
-			$snooze = $time - time();
-		} else {
-			throw new \InvalidArgumentException("Invalid time interval '$this->emailSnooze'.");
-		}
-
 		$this->throttle(
 			$this->directory . '/email-sent',
-			$snooze,
+			Helpers::parseInterval($this->emailSnooze),
 			fn() => $mailer($message, implode(', ', (array) $this->email)),
 		);
 	}
