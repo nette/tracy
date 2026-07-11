@@ -26,7 +26,7 @@ class MailSender
 	}
 
 
-	public function send(mixed $message, string $email): void
+	public function send(mixed $message, string $email, ?string $exceptionFile = null): void
 	{
 		$host = preg_replace('#[^\w.-]+#', '', $this->host ?? $_SERVER['SERVER_NAME'] ?? php_uname('n'));
 
@@ -43,7 +43,11 @@ class MailSender
 		$mail->setSubject('PHP: An error occurred on the server ' . $host);
 		$blueScreen = Tracy\Debugger::getBlueScreen();
 		$redactor = $blueScreen->createRedactor();
-		$mail->setBody($redactor->hideValues(Tracy\Logger::formatMessage($message)) . "\n\nsource: " . $blueScreen->getSource($redactor));
+		$mail->setBody(
+			$redactor->hideValues(Tracy\Logger::formatMessage($message))
+			. "\n\nsource: " . $blueScreen->getSource($redactor)
+			. ($exceptionFile ? "\nreport: " . basename($exceptionFile) : ''),
+		);
 
 		$this->mailer->send($mail);
 	}
