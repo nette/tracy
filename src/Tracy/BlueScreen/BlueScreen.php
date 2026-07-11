@@ -51,7 +51,7 @@ class BlueScreen
 	/** @internal hides also the session cookie and cookie headers, bound to Debugger::$productionMode */
 	public ?bool $productionMode = false;
 
-	/** @var array<\Closure(?\Throwable): ?array{tab: string, panel: string}> */
+	/** @var array<\Closure(?\Throwable): ?array{tab: string, panel: string, agent?: string, bottom?: bool, collapsed?: bool}> */
 	private array $panels = [];
 
 	/** @var array<\Closure(\Throwable): ?array{link: string, label: string}> */
@@ -79,8 +79,9 @@ class BlueScreen
 
 
 	/**
-	 * Add custom panel.
-	 * @param  callable(?\Throwable): ?array{tab: string, panel: string}  $panel
+	 * Add custom panel. The callback is invoked with the exception (possibly repeatedly for each
+	 * exception in the chain) and once with null for panels rendered below the call stack.
+	 * @param  callable(?\Throwable): ?array{tab: string, panel: string, agent?: string, bottom?: bool, collapsed?: bool}  $panel
 	 */
 	public function addPanel(callable $panel): static
 	{
@@ -309,6 +310,32 @@ class BlueScreen
 				'tab' => "Error in panel $name",
 				'panel' => nl2br(Helpers::escapeHtml($e)),
 			];
+		}
+
+		return $res;
+	}
+
+
+	/**
+	 * Collects markdown sections provided by custom panels via the 'agent' key.
+	 * @return list<\stdClass>
+	 */
+	private function renderPanelsAgent(?\Throwable $ex): array
+	{
+		$res = [];
+		foreach ($this->panels as $callback) {
+			try {
+				$panel = $callback($ex);
+				if (!empty($panel['tab']) && !empty($panel['agent'])) {
+					$res[] = (object) $panel;
+				}
+			} catch (\Throwable $e) {
+				is_callable($callback, true, $name);
+				$res[] = (object) [
+					'tab' => "Error in panel $name",
+					'agent' => Helpers::escapeMd(get_debug_type($e) . ': ' . $e->getMessage() . "\nin " . $e->getFile() . ':' . $e->getLine()),
+				];
+			}
 		}
 
 		return $res;
