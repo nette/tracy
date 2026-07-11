@@ -8,7 +8,7 @@
 namespace Tracy;
 
 use function is_string;
-use const DIRECTORY_SEPARATOR, FILE_APPEND, LOCK_EX;
+use const DIRECTORY_SEPARATOR, FILE_APPEND, JSON_INVALID_UTF8_SUBSTITUTE, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, LOCK_EX;
 
 
 /**
@@ -83,6 +83,7 @@ class Logger implements ILogger
 
 		if ($exceptionFile) {
 			$this->logException($message, $exceptionFile);
+			$this->appendToIndex($message, $level, $exceptionFile);
 		}
 
 		if (in_array($level, [self::ERROR, self::EXCEPTION, self::CRITICAL], true)) {
@@ -94,6 +95,23 @@ class Logger implements ILogger
 		}
 
 		return $exceptionFile;
+	}
+
+
+	/**
+	 * Appends a machine-readable record to exceptions.jsonl, a stable entry point for log aggregators and AI agents.
+	 */
+	protected function appendToIndex(\Throwable $exception, string $level, string $exceptionFile): void
+	{
+		$line = json_encode([
+			'time' => date(\DateTimeInterface::ATOM),
+			'level' => $level,
+			'hash' => preg_match('#--(\w+)\.html$#', $exceptionFile, $m) ? $m[1] : null,
+			'message' => static::formatMessage($exception),
+			'file' => basename($exceptionFile),
+			'source' => Helpers::getSource(),
+		], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+		@file_put_contents($this->directory . '/exceptions.jsonl', $line . PHP_EOL, FILE_APPEND | LOCK_EX); // @ - file may not be writable
 	}
 
 
