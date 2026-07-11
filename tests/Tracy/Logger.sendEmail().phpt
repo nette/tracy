@@ -60,4 +60,18 @@ test('invalid emailSnooze is reported', function () {
 		InvalidArgumentException::class,
 		"Invalid time interval 'nonsense'.",
 	);
+
+	$logger->emailSnooze = -5;
+	Assert::exception(
+		fn() => $logger->log('boom', Logger::ERROR),
+		InvalidArgumentException::class,
+		"Invalid time interval '-5'.",
+	);
+
+	$logger->emailSnooze = '-1 day';
+	Assert::exception(
+		fn() => $logger->log('boom', Logger::ERROR),
+		InvalidArgumentException::class,
+		"Invalid time interval '-1 day'.",
+	);
 });

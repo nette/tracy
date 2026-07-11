@@ -31,6 +31,9 @@ class Logger implements ILogger
 	/** @var ?callable(mixed $message, string $email): void  handler for sending emails, null disables sending */
 	public $mailer;
 
+	/** @var ?string  how long to keep exception report files (.html/.md), e.g. '30 days', null keeps them forever */
+	public $retention;
+
 	/** @var ?BlueScreen */
 	private $blueScreen;
 
@@ -78,7 +81,41 @@ class Logger implements ILogger
 			$this->sendEmail($message);
 		}
 
+		if ($exceptionFile) {
+			$this->purgeOldFiles(); // last, so that an invalid $retention cannot prevent the email
+		}
+
 		return $exceptionFile;
+	}
+
+
+	/**
+	 * Deletes exception report files older than $retention, at most once a day.
+	 */
+	protected function purgeOldFiles(): void
+	{
+		if ($this->retention === null) {
+			return;
+		} elseif (!($retention = Helpers::parseInterval($this->retention))) {
+			throw new \InvalidArgumentException("Retention must be a positive time interval, '$this->retention' given.");
+		}
+
+		$marker = $this->directory . '/.tracy-purge';
+		if (@filemtime($marker) > strtotime('-1 day')) { // @ - file may not exist
+			return;
+		}
+
+		$oldest = time() - $retention;
+		@file_put_contents($marker, ''); // @ - file may not be writable
+		assert($this->directory !== null);
+		foreach (new \DirectoryIterator($this->directory) as $file) {
+			if (
+				preg_match('#--\d{4}-\d\d-\d\d--\d\d-\d\d--[0-9a-f]{10}\.(html|md)$#D', $file->getFilename()) // name made by getExceptionFile()
+				&& @filemtime($file->getPathname()) < $oldest // @ - file may be deleted by a concurrent purge
+			) {
+				@unlink($file->getPathname()); // @ file may have been deleted meanwhile
+			}
+		}
 	}
 
 
@@ -154,14 +191,22 @@ class Logger implements ILogger
 
 
 	/**
-	 * Logs exception to the file if file doesn't exist.
+	 * Logs exception to the file if file doesn't exist, otherwise refreshes its modification time.
 	 * @return string logged error filename
 	 */
 	protected function logException(\Throwable $exception, ?string $file = null): string
 	{
 		$file ??= $this->getExceptionFile($exception);
 		$bs = $this->blueScreen ?? new BlueScreen;
-		$bs->renderToFile($exception, $file, Helpers::findCallerLocation());
+		if (!$bs->renderToFile($exception, $file, Helpers::findCallerLocation())) {
+			// the report already exists, retention counts from its last occurrence
+			foreach ([$file, substr($file, 0, -5) . '.md'] as $item) {
+				if (is_file($item)) {
+					@touch($item); // @ - file may not be writable
+				}
+			}
+		}
+
 		return $file;
 	}
 
@@ -175,17 +220,9 @@ class Logger implements ILogger
 			return;
 		}
 
-		if (is_numeric($this->emailSnooze)) {
-			$snooze = (int) $this->emailSnooze;
-		} elseif (($time = strtotime($this->emailSnooze)) !== false) {
-			$snooze = $time - time();
-		} else {
-			throw new \InvalidArgumentException("Invalid time interval '$this->emailSnooze'.");
-		}
-
 		$this->throttle(
 			$this->directory . '/email-sent',
-			$snooze,
+			Helpers::parseInterval($this->emailSnooze),
 			fn() => ($this->mailer)($message, implode(', ', (array) $this->email)),
 		);
 	}

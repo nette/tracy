@@ -239,6 +239,26 @@ class Helpers
 	}
 
 
+	/**
+	 * Converts a non-negative time interval like '2 days' or a number of seconds to seconds.
+	 * @internal
+	 */
+	public static function parseInterval(string|int $value): int
+	{
+		if (is_numeric($value)) {
+			$interval = (int) $value;
+		} elseif (($time = strtotime($value, $now = time())) !== false) {
+			$interval = $time - $now;
+		}
+
+		if (!isset($interval) || $interval < 0) {
+			throw new \InvalidArgumentException("Invalid time interval '$value'.");
+		}
+
+		return $interval;
+	}
+
+
 	/** @internal */
 	public static function improveException(\Throwable $e): void
 	{
