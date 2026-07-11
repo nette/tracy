@@ -55,6 +55,8 @@ class Dumper {
 			el.tabIndex = 0;
 		});
 
+		Tracy.Toggle.enhance(context || document);
+
 		let root = context ? context.getRootNode() : document;
 		if (!hoverRoots.has(root)) {
 			hoverRoots.add(root);
