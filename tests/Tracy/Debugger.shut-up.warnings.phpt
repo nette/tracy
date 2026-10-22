@@ -3,6 +3,7 @@
 /**
  * Test: Tracy\Debugger notices and warnings and shut-up operator.
  * @outputMatch %A%Compile Warning: Unsupported declare 'foo' in %a% on line %d%
+ * @phpIni opcache.enable=0
  */
 
 use Tracy\Debugger;

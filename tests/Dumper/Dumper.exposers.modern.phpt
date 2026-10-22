@@ -102,6 +102,6 @@ test('CurlHandle shows request info', function () {
 		Tester\Environment::skip('Requires curl extension');
 	}
 
-	$curl = curl_init('http://example.com');
-	Assert::match("CurlHandle #%d%\n   url: 'http://example.com'%A%", Dumper::toText($curl));
+	$curl = curl_init('http://example.com/');
+	Assert::match("CurlHandle #%d%\n   url: 'http://example.com/'%A%", Dumper::toText($curl));
 });

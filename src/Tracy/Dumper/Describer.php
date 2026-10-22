@@ -207,7 +207,7 @@ final class Describer
 					(string) $k,
 					$v,
 					Value::PropertyVirtual,
-					$this->getReferenceId($props ?? [], $k),
+					$this->getReferenceId($props, $k),
 					described: $described,
 				);
 			}

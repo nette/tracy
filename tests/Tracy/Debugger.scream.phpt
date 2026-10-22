@@ -3,6 +3,7 @@
 /**
  * Test: Tracy\Debugger notices and warnings in scream mode.
  * @outputMatchFile expected/Debugger.scream.expect
+ * @phpIni opcache.enable=0
  */
 
 use Tracy\Debugger;

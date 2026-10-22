@@ -2,6 +2,7 @@
 
 /**
  * Test: Tracy\Debugger notices and warnings in console.
+ * @phpIni opcache.enable=0
  */
 
 use Tester\Assert;

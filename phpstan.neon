@@ -89,13 +89,6 @@ parameters:
 			identifier: property.nonObject
 			path: src/Tracy/Debugger/DevelopmentStrategy.php
 
-		# Value::$id and $value are always non-null when used as array keys (snapshot/above maps)
-		-
-			identifier: offsetAccess.invalidOffset
-			paths:
-				- src/Tracy/Dumper/Describer.php
-				- src/Tracy/Dumper/Renderer.php
-
 		# Latte-compiled .phtml templates: PHPStan false positives from generated code patterns
 		-
 			identifier: identical.alwaysFalse

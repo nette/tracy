@@ -11,7 +11,7 @@ use Latte;
  */
 class Escaper extends Latte\Compiler\Escaper
 {
-	public function escape(string $str): string
+	public function escape(string $str, bool $sandboxed = false): string
 	{
 		return match ($this->getContentType()) {
 			Latte\ContentType::Html => match ($this->getState()) {

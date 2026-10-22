@@ -2,10 +2,16 @@
 
 /**
  * Class declarations for PHPStan (see scanFiles in phpstan.neon), never loaded at runtime.
- * Covers ext-ds 2.0 classes missing from PHPStan's bundled phpstorm-stubs (they cover only ext-ds 1.x).
+ * Covers ext-ds 2.0 classes missing from PHPStan's bundled phpstorm-stubs (they cover only ext-ds 1.x),
+ * and the ext-ds 1.x interface that a loaded ext-ds 2.0 hides from them.
  */
 
 namespace Ds;
+
+interface Collection extends \IteratorAggregate, \Countable, \JsonSerializable
+{
+}
+
 
 final class Seq implements \IteratorAggregate, \ArrayAccess, \Countable, \JsonSerializable
 {

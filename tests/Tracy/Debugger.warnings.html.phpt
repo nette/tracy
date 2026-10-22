@@ -3,6 +3,7 @@
 /**
  * Test: Tracy\Debugger notices and warnings in HTML.
  * @outputMatch OK!
+ * @phpIni opcache.enable=0
  */
 
 use Tester\{Assert, DomQuery};

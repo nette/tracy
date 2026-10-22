@@ -151,8 +151,9 @@ test('do not suggest anything when accessing anonymous class', function () {
 	} catch (Error $e) {
 	}
 
+	$message = $e->getMessage();
 	Helpers::improveException($e);
-	Assert::same('Call to undefined method class@anonymous::method()', $e->getMessage());
+	Assert::same($message, $e->getMessage());
 	Assert::false(isset($e->tracyAction));
 });
 
@@ -216,8 +217,9 @@ test('do not suggest anything when accessing anonymous class', function () {
 	};
 	@$val = $obj->property; // @ the error is what the test reads
 	$e = new ErrorException(error_get_last()['message'], 0, error_get_last()['type']);
+	$message = $e->getMessage();
 	Helpers::improveException($e);
-	Assert::same('Undefined property: class@anonymous::$property', $e->getMessage());
+	Assert::same($message, $e->getMessage());
 	Assert::false(isset($e->tracyAction));
 });
 
@@ -230,8 +232,9 @@ test('do not suggest anything when accessing anonymous class', function () {
 	}
 
 	$e = new ErrorException(error_get_last()['message'], 0, error_get_last()['type']);
+	$message = $e->getMessage();
 	Helpers::improveException($e);
-	Assert::same('Undefined property: class@anonymous::$property', $e->getMessage());
+	Assert::same($message, $e->getMessage());
 	Assert::false(isset($e->tracyAction));
 });
 

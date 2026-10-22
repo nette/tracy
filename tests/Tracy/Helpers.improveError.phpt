@@ -65,6 +65,6 @@ test('do not suggest anything when accessing anonymous class', function () {
 	$obj = new class {
 	};
 	@$val = $obj->property; // @ the error is what the test reads
-	$message = Helpers::improveError(error_get_last()['message']);
-	Assert::same('Undefined property: class@anonymous::$property', $message);
+	$message = error_get_last()['message'];
+	Assert::same($message, Helpers::improveError($message));
 });
