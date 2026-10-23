@@ -29,7 +29,8 @@
 		"nette/phpstan-rules": "^1.0"
 	},
 	"conflict": {
-		"nette/di": "<3.0"
+		"nette/di": "<3.1",
+		"nette/mail": "<3.1"
 	},
 	"autoload": {
 		"classmap": ["src"],
