@@ -68,7 +68,7 @@ Consequences every script must respect:
   root (`Panel.init`, `BlueScreen.init`, `<tracy-dump>`) besides the
   document-wide `Dumper.init()` on load, which handles light-DOM dumps.
 - Every bundle may load into the same window more than once (the dump script and
-  the Bar bundle): `Tracy.css`, `Tracy.Toggle`, `Tracy.Dumper`,
+  the Bar bundle): `Tracy.trusted`, `Tracy.css`, `Tracy.Toggle`, `Tracy.Dumper`,
   `Tracy.BlueScreen` and the `tracy-dump` element are defined only if missing.
 
 ## CSS: the registry, constructed sheets and cascade layers
@@ -79,7 +79,8 @@ The bundles carry CSS as **strings in the `Tracy.css` registry**, never as a
 entry is not picked up) and **throws for a name missing from the registry**;
 `Tracy.adoptStyleSheets(root, names)` adds sheets to a `ShadowRoot` or `Document`
 without duplicates. Ordering invariant: a bundle that adopts sheets fills the
-registry **before** any of its scripts runs.
+registry **before** any of its scripts runs, and `helpers.js` (the registry
+helpers, `Tracy.trusted`) is the first script of every bundle.
 
 | Key | Content | Filled by | Adopted by |
 |---|---|---|---|
@@ -115,6 +116,15 @@ The **panel popup** (`Panel.toWindow()`) has no shadow root: it loads
 and sets `body#tracy-debug`, which `bar.css` styles for this case. The same id
 keeps the bundle from adopting the unlayered `dump` sheet there, where it would
 override `bar.css`.
+
+## Trusted Types
+
+Every HTML, script-text and script-URL sink goes through
+`Tracy.trusted.html/script/scriptURL` — a policy named **`tracy`**, created once per
+window in helpers.js. If Trusted Types are unsupported or the page's
+`trusted-types` directive does not allow the name, the strings pass through
+unchanged. A new `innerHTML`/`insertAdjacentHTML`/`script.src` must use it, or the
+Bar dies on pages enforcing `require-trusted-types-for 'script'`.
 
 ## Asset endpoints and the requestId round-trip
 
