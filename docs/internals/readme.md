@@ -17,6 +17,6 @@ that share little context, so split by seam:
 - **[logger.md](logger.md)** — file logging, hash-based dedup, email snooze.
 - **[js-contract.md](js-contract.md)** — the string-coupled PHP↔JS boundary:
   entry points, the requestId round-trip, the Shadow DOM hosts, the CSS registry
-  and cascade layers, dump attributes, CSP nonce.
+  and cascade layers, Trusted Types, dump attributes, CSP nonce.
 - **[helpers.md](helpers.md)** — cross-cutting `Helpers` gotchas (exception
   mutation, editor mapping, output capture, the HTML-mode and agent gates).

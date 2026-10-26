@@ -19,10 +19,30 @@ let nonce = document.currentScript?.nonce;
 // returns the real event target even when the event crossed a shadow DOM boundary
 Tracy.retarget = (e) => e.composedPath()[0] ?? e.target;
 
+// passes Tracy's own markup and scripts to sinks that a page enforcing Trusted Types
+// (require-trusted-types-for 'script') refuses plain strings at
+Tracy.trusted = Tracy.trusted || (() => {
+	let policy;
+	try {
+		policy = window.trustedTypes?.createPolicy('tracy', {
+			createHTML: (s) => s,
+			createScript: (s) => s,
+			createScriptURL: (s) => s,
+		});
+	} catch {
+		// the page's trusted-types directive doesn't allow the name
+	}
+	return {
+		html: (s) => policy ? policy.createHTML(s) : s,
+		script: (s) => policy ? policy.createScript(s) : s,
+		scriptURL: (s) => policy ? policy.createScriptURL(s) : s,
+	};
+})();
+
 // converts HTML to nodes, styles get the nonce before the browser checks them
 Tracy.createFragment = (html) => {
 	let template = document.createElement('template');
-	template.innerHTML = html;
+	template.innerHTML = Tracy.trusted.html(html);
 	if (nonce) {
 		template.content.querySelectorAll('style').forEach((style) => style.setAttribute('nonce', nonce));
 	}
@@ -34,13 +54,13 @@ Tracy.activate = (elem) => {
 	elem.querySelectorAll('script').forEach((script) => {
 		if ((!script.hasAttribute('type') || script.type === 'text/javascript' || script.type === 'application/javascript') && !script.tracyEvaluated) {
 			let document = script.ownerDocument, window = document.defaultView;
-			let Tracy = window.Tracy = window.Tracy || {}; // the bundle is not loaded yet in the window of a panel
+			let target = window.Tracy = window.Tracy || {}; // the bundle is not loaded yet in the window of a panel
 			let dolly = document.createElement('script');
-			dolly.textContent = script.textContent;
-			let prev = Tracy.currentPanel;
-			Tracy.currentPanel = script.closest('.tracy-panel, .tracy-section-panel');
+			dolly.textContent = Tracy.trusted.script(script.textContent);
+			let prev = target.currentPanel;
+			target.currentPanel = script.closest('.tracy-panel, .tracy-section-panel');
 			(document.body || document.documentElement).appendChild(dolly);
-			Tracy.currentPanel = prev;
+			target.currentPanel = prev;
 			dolly.remove();
 			script.tracyEvaluated = true;
 		}

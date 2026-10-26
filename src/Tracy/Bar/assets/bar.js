@@ -166,7 +166,7 @@ class Panel {
 		doc.body.id = 'tracy-debug';
 
 		let script = doc.createElement('script');
-		script.src = baseUrl + '_tracy_bar=js&XDEBUG_SESSION_STOP=1';
+		script.src = Tracy.trusted.scriptURL(baseUrl + '_tracy_bar=js&XDEBUG_SESSION_STOP=1');
 		script.async = true;
 		script.nonce = nonce;
 		script.addEventListener('load', () => {
@@ -559,7 +559,7 @@ class Debug {
 			Debug.scriptElem.remove();
 		}
 		Debug.scriptElem = document.createElement('script');
-		Debug.scriptElem.src = url;
+		Debug.scriptElem.src = Tracy.trusted.scriptURL(url);
 		(document.body || document.documentElement).appendChild(Debug.scriptElem);
 	}
 }
