@@ -63,11 +63,19 @@ class Logger implements ILogger
 			throw new \RuntimeException("Logging directory '$this->directory' is not found or is not directory.");
 		}
 
+		$level = $level ?: self::INFO;
+		if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)|^([/\\\\]|[a-z]:)#iD', $level)) {
+			throw new \InvalidArgumentException("Log level '$level' must be a relative path inside the logging directory.");
+		}
+
 		$exceptionFile = $message instanceof \Throwable
 			? $this->getExceptionFile($message, $level)
 			: null;
 		$line = static::formatLogLine($message, $exceptionFile);
-		$file = $this->directory . '/' . strtolower($level ?: self::INFO) . '.log';
+		$file = $this->directory . '/' . strtolower($level) . '.log';
+		if (!is_dir($dir = dirname($file))) {
+			@mkdir($dir, recursive: true); // @ is escalated to exception below
+		}
 
 		if (!@file_put_contents($file, $line . PHP_EOL, FILE_APPEND | LOCK_EX)) { // @ is escalated to exception
 			throw new \RuntimeException("Unable to write to log file '$file'. Is directory writable?");
@@ -186,7 +194,7 @@ class Logger implements ILogger
 			}
 		}
 
-		return $dir . $level . '--' . date('Y-m-d--H-i') . "--$hash.html";
+		return $dir . strtr($level, '/\\', '--') . '--' . date('Y-m-d--H-i') . "--$hash.html";
 	}
 
 
