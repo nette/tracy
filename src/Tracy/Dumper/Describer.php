@@ -53,10 +53,15 @@ final class Describer
 
 	public function describe(mixed $var): \stdClass
 	{
-		// exposers are sorted from the most specific type to the most general; '' acts as the universal supertype
-		$isSubtypeOf = fn(string $type, string $parent): bool => $parent === ''
-			|| ((class_exists($type, false) || interface_exists($type, autoload: false)) && is_subclass_of($type, $parent));
-		uksort($this->objectExposers, fn($a, $b): int => $isSubtypeOf($b, $a) <=> $isSubtypeOf($a, $b));
+		// exposers are sorted from the most specific type to the most general: a subtype has more supertypes
+		// than its parent; '' acts as the universal supertype
+		$supertypes = fn(string $type): int => match (true) {
+			$type === '' => -1,
+			class_exists($type, false) || interface_exists($type, autoload: false)
+				=> count(class_parents($type, autoload: false) ?: []) + count(class_implements($type, autoload: false) ?: []),
+			default => 0,
+		};
+		uksort($this->objectExposers, fn($a, $b): int => $supertypes($b) <=> $supertypes($a));
 
 		try {
 			return (object) [
