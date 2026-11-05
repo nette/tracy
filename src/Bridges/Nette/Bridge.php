@@ -60,7 +60,7 @@ class Bridge
 		if (!$e instanceof Nette\Neon\Exception || !preg_match('#line (\d+)#', $e->getMessage(), $m)) {
 			return null;
 
-		} elseif (($trace = Helpers::findTrace($e->getTrace(), [Nette\Neon\Decoder::class, 'decodeFile'])
+		} elseif (($trace = Helpers::findTrace($e->getTrace(), [Nette\Neon\Neon::class, 'decodeFile'])
 			?? Helpers::findTrace($e->getTrace(), [Nette\DI\Config\Adapters\NeonAdapter::class, 'load']))
 			&& isset($trace['args'])
 		) {
@@ -68,7 +68,7 @@ class Bridge
 				. self::highlightNeon((string) file_get_contents($trace['args'][0]), (int) $m[1]);
 
 		} elseif (
-			($trace = Helpers::findTrace($e->getTrace(), [Nette\Neon\Decoder::class, 'decode']))
+			($trace = Helpers::findTrace($e->getTrace(), [Nette\Neon\Neon::class, 'decode']))
 			&& isset($trace['args'])
 		) {
 			$panel = self::highlightNeon($trace['args'][0], (int) $m[1]);
