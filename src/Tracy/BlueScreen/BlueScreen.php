@@ -170,11 +170,7 @@ class BlueScreen
 				throw $e;
 			}
 
-			if ($handle = @fopen(substr($file, 0, -5) . '.md', 'x')) { // @ file may already exist
-				fwrite($handle, $this->renderAgent($exception, $logLocation));
-				fclose($handle);
-			}
-
+			file_put_contents(substr($file, 0, -5) . '.md', $this->renderAgent($exception, $logLocation));
 			return true;
 		}
 
