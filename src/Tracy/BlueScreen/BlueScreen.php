@@ -38,6 +38,7 @@ class BlueScreen
 	public array $keysToHide = [
 		'password', 'passwd', 'pass', 'pwd', 'creditcard', 'credit card', 'cc', 'pin', 'authorization',
 		self::class . '::$snapshot',
+		'Exception::$trace', 'Error::$trace', // arguments are shown in the call stack, where they are hidden by name
 	];
 
 	public bool $showEnvironment = true;
