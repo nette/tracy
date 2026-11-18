@@ -4,11 +4,12 @@
 {varType callable $dump}
 {varType Tracy\BlueScreen $blueScreen}
 {varType Generator[] $generators}
+{varType SplObjectStorage<Throwable, stdClass[]> $exceptionPanels}
 {varType Fiber[] $fibers}
 
 {include 'section-header.phtml'}
 
-<section n:foreach="$blueScreen->renderPanels($ex) as $panel" class="tracy-section">
+<section n:foreach="$exceptionPanels[$ex] as $panel" class="tracy-section">
 	<h2 class="tracy-section-label">
 		<a href="#" data-tracy-ref="^+" class="tracy-toggle">{$panel->tab}</a>
 	</h2>

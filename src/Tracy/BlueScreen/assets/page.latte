@@ -7,6 +7,7 @@
 {varType string $documentCss}
 {varType string $js}
 {varType string $source}
+{varType string $markdown}
 {do $title = $blueScreen->getExceptionTitle($exception)}
 {do $code = $exception->getCode() ? ' #' . $exception->getCode()}
 {do $chain = Helpers::getExceptionChain($exception)}
@@ -45,7 +46,7 @@ Tracy.BlueScreen.init();
 
 {if $toScreen && Helpers::isAgent()}
 	document.title={='Tracy: ' . $title . ': ' . $exception->getMessage() . $code};
-	console.error({$blueScreen->renderAgent($exception)});
+	console.error({$markdown});
 {/if}
 </script>
 </body>

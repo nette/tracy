@@ -6,21 +6,22 @@
 /** @var callable $dump */
 /** @var Tracy\BlueScreen $blueScreen */
 /** @var Generator[] $generators */
+/** @var SplObjectStorage<Throwable,stdClass[]> $exceptionPanels */
 /** @var Fiber[] $fibers */
 echo "\n";
 require __DIR__ . '/section-header.phtml';
 echo "\n";
-foreach ($blueScreen->renderPanels($ex) as $panel) /* pos 11:10 */ {
+foreach ($exceptionPanels[$ex] as $panel) /* pos 12:10 */ {
 	echo '<section class="tracy-section">
 	<h2 class="tracy-section-label">
 		<a href="#" data-tracy-ref="^+" class="tracy-toggle">';
-	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 13:56 */;
+	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 14:56 */;
 	echo '</a>
 	</h2>
 
 	<div class="tracy-section-panel">
 		';
-	echo $panel->panel /* pos 17:3 */;
+	echo $panel->panel /* pos 18:3 */;
 	echo '
 	</div>
 </section>
@@ -29,7 +30,7 @@ foreach ($blueScreen->renderPanels($ex) as $panel) /* pos 11:10 */ {
 }
 
 echo "\n";
-if (!$exceptions && ($generators || $fibers)) /* pos 21:1 */ {
+if (!$exceptions && ($generators || $fibers)) /* pos 22:1 */ {
 	echo '<section class="tracy-section tracy-section--stack">
 	<div class="tracy-section-panel">
 		<div class="tracy-tabs">
@@ -37,18 +38,18 @@ if (!$exceptions && ($generators || $fibers)) /* pos 21:1 */ {
 				<li class="tracy-tab-label tracy-active"><a href="#">Main thread</a></li>
 
 ';
-	foreach ($generators as $id => $generator) /* pos 28:10 */ {
+	foreach ($generators as $id => $generator) /* pos 29:10 */ {
 		echo '				<li class="tracy-tab-label"><a href="#">Generator #';
-		echo Tracy\Helpers::escapeHtml($id) /* pos 28:103 */;
+		echo Tracy\Helpers::escapeHtml($id) /* pos 29:103 */;
 		echo '</a></li>
 ';
 
 	}
 
 	echo "\n";
-	foreach ($fibers as $id => $fiber) /* pos 30:10 */ {
+	foreach ($fibers as $id => $fiber) /* pos 31:10 */ {
 		echo '				<li class="tracy-tab-label"><a href="#">Fiber #';
-		echo Tracy\Helpers::escapeHtml($id) /* pos 30:91 */;
+		echo Tracy\Helpers::escapeHtml($id) /* pos 31:91 */;
 		echo '</a></li>
 ';
 
@@ -59,23 +60,23 @@ if (!$exceptions && ($generators || $fibers)) /* pos 21:1 */ {
 			<div>
 				<div class="tracy-tab-panel tracy-active">
 ';
-	[$stack, $expanded] = $blueScreen->prepareStack($ex) /* pos 35:7 */;
-	$file = $ex->getFile() /* pos 36:7 */;
-	$line = $ex->getLine() /* pos 37:7 */;
+	[$stack, $expanded] = $blueScreen->prepareStack($ex) /* pos 36:7 */;
+	$file = $ex->getFile() /* pos 37:7 */;
+	$line = $ex->getLine() /* pos 38:7 */;
 	require __DIR__ . '/section-stack-sourceFile.phtml';
 	require __DIR__ . '/section-stack-callStack.phtml';
 	echo '				</div>
 
 ';
-	foreach ($generators as $generator) /* pos 42:11 */ {
+	foreach ($generators as $generator) /* pos 43:11 */ {
 		echo '				<div class="tracy-tab-panel">
 ';
-		$ref = new \ReflectionGenerator($generator) /* pos 43:7 */;
-		$stack = $ref->getTrace() /* pos 44:7 */;
-		$expanded = null /* pos 45:7 */;
-		$refExec = new \ReflectionGenerator($ref->getExecutingGenerator()) /* pos 46:7 */;
-		$file = $refExec->getExecutingFile() /* pos 47:7 */;
-		$line = $refExec->getExecutingLine() /* pos 48:7 */;
+		$ref = new \ReflectionGenerator($generator) /* pos 44:7 */;
+		$stack = $ref->getTrace() /* pos 45:7 */;
+		$expanded = null /* pos 46:7 */;
+		$refExec = new \ReflectionGenerator($ref->getExecutingGenerator()) /* pos 47:7 */;
+		$file = $refExec->getExecutingFile() /* pos 48:7 */;
+		$line = $refExec->getExecutingLine() /* pos 49:7 */;
 		require __DIR__ . '/section-stack-sourceFile.phtml';
 		require __DIR__ . '/section-stack-callStack.phtml';
 		echo '				</div>
@@ -84,12 +85,12 @@ if (!$exceptions && ($generators || $fibers)) /* pos 21:1 */ {
 	}
 
 	echo "\n";
-	foreach ($fibers as $fiber) /* pos 53:11 */ {
+	foreach ($fibers as $fiber) /* pos 54:11 */ {
 		echo '				<div class="tracy-tab-panel">
 ';
-		$ref = new \ReflectionFiber($fiber) /* pos 54:7 */;
-		$stack = $ref->getTrace() /* pos 55:7 */;
-		$expanded = 0 /* pos 56:7 */;
+		$ref = new \ReflectionFiber($fiber) /* pos 55:7 */;
+		$stack = $ref->getTrace() /* pos 56:7 */;
+		$expanded = 0 /* pos 57:7 */;
 		require __DIR__ . '/section-stack-callStack.phtml';
 		echo '				</div>
 ';
@@ -101,10 +102,10 @@ if (!$exceptions && ($generators || $fibers)) /* pos 21:1 */ {
 	</div>
 </section>
 ';
-} else /* pos 63:1 */ {
-	[$stack, $expanded] = $blueScreen->prepareStack($ex) /* pos 64:2 */;
-	$file = $ex->getFile() /* pos 65:2 */;
-	$line = $ex->getLine() /* pos 66:2 */;
+} else /* pos 64:1 */ {
+	[$stack, $expanded] = $blueScreen->prepareStack($ex) /* pos 65:2 */;
+	$file = $ex->getFile() /* pos 66:2 */;
+	$line = $ex->getLine() /* pos 67:2 */;
 	require __DIR__ . '/section-stack-sourceFile.phtml';
 	require __DIR__ . '/section-stack-callStack.phtml';
 }
