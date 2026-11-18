@@ -4,36 +4,50 @@
 body-only `content.phtml` (`addSetup('Tracy.BlueScreen.loadAjax', …)`, relying on
 the Bar's asset bundle for CSS/JS), `renderToFile` writes the page with
 `fopen(…, 'x')` (so an existing file is never overwritten) plus a `.md` companion,
-and `renderAgent` produces the markdown variant. `renderTemplate` is the shared core
-that collects headers, CSS/JS assets, the dumpers, and the **shared snapshot**
-before `require`-ing the template; it resets `$this->snapshot` both before and
-after the `require`, so dumps outside that window are not captured. `page.phtml`
-itself re-enters it (`renderAgent()` for agents, inline `console.error`), which is
-safe only because that happens *after* `content.phtml` has emitted the snapshot.
+and `renderAgent` produces the markdown variant from `agent.phtml`. Each of them is
+**one rendering**: `prepareParams` collects the template variables once (headers,
+generators and fibers, the dumpers, the panel results) and every template of that
+rendering is fed from them. The markdown is rendered first and handed to the HTML
+templates as `$markdown` (the Copy button in `content.phtml`, `console.error` for
+agents in `page.phtml`); no template calls back into the BlueScreen to render. Only
+`render` and `renderToFile` add the CSS/JS assets, for `page.phtml`.
+
+The **shared snapshot** window opens in `prepareParams` (reset before the panels
+are called, because a panel may dump through `getDumper()` into it) and closes when
+`renderTemplate` has rendered the HTML template. The markdown never touches it.
+
+`renderToFile` writes the `.md` only with finished content, after the HTML: a failed
+HTML render removes the file and rethrows; a failed markdown render keeps the HTML
+report, creates no `.md` and rethrows.
 
 **Nothing may trigger autoloading while rendering**: `formatMessage()` and
 `renderActions()` use `class_exists(…, autoload: false)` and friends; keep it that
 way in templates and panels — an autoloader firing inside an error page is how a
 BlueScreen turns into a white page.
 
-## Panels are callbacks, called repeatedly
+## Panels are callbacks, called once per rendering
 
-`addPanel(callable)` stores a `Closure(?Throwable): ?array{tab, panel}`. It is
-invoked **multiple times with different arguments** during a render:
+`addPanel(callable)` stores a `Closure(?Throwable): ?array{tab, panel, agent?}`.
+`prepareParams` invokes it **with different arguments**, before any template runs:
 
-- once **per distinct exception in the chain** (`section-exception.phtml` recurses
-  through `section-exception-causedBy.phtml` with a cycle guard, each time calling
-  `renderPanels($ex)`),
-- plus once **with `null`** (below the whole chain, `content.phtml`).
+- once **per distinct exception in the chain** (`Helpers::getExceptionChain`),
+  stored in `$exceptionPanels` (an `SplObjectStorage` keyed by the exception),
+- plus once **with `null`**, stored in `$panels`.
 
-So a chain of N exceptions means N+1 invocations. A panel callback must tolerate
-both a `Throwable` and `null`, and is responsible for rendering the right thing in
-each pass. The `bottom` and `collapsed` keys are honoured **only in the `null`
-pass** (`bottom: true` defers to `$bottomPanels`; null-pass panels are collapsed by
-default); in the per-exception passes the panel is rendered expanded right after
-the exception header. Empty tab/panel results are skipped; a throwing panel becomes
-an "Error in panel" block. `addPanel` deduplicates only the same Closure instance.
-(Separate from panels: `addAction`, `addFileGenerator`, `addFiber`.)
+So a chain of N exceptions means N+1 invocations per rendering, shared by the HTML
+and the markdown. A panel callback must tolerate both a `Throwable` and `null`, and
+is responsible for returning the right thing in each pass. In the HTML,
+`section-exception.phtml` (recursing through `section-exception-causedBy.phtml`)
+renders the panels of each exception expanded right after its header, and
+`content.phtml` the `null` ones below the chain; the `bottom` and `collapsed` keys
+are honoured **only in the `null` pass** (`bottom: true` defers to `$bottomPanels`;
+null-pass panels are collapsed by default). The optional `agent` key is markdown:
+`agent.phtml` puts it after the source snippet of the exception it belongs to, and
+the `null` ones after the whole chain. Empty tab/panel results are skipped; a
+throwing panel becomes an "Error in panel" block in the HTML and a section with the
+exception class, message and location in the markdown. `addPanel` deduplicates only
+the same Closure instance. (Separate from panels: `addAction`, `addFileGenerator`,
+`addFiber`.)
 
 ## Stack, highlighting, and the two dumpers
 
