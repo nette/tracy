@@ -66,21 +66,17 @@ class BlueScreen
 	/** @var \WeakMap<\Fiber|\Generator, true> */
 	private \WeakMap $fibers;
 
-	/** @var \WeakMap<\Throwable, array{array<int, mixed>, array<int, mixed>}> */
-	private \WeakMap $renderContext;
-
 
 	public function __construct()
 	{
 		$this->fileGenerators[] = self::generateNewPhpFileContents(...);
 		$this->fibers = new \WeakMap;
-		$this->renderContext = new \WeakMap;
 	}
 
 
 	/**
-	 * Add custom panel. The callback is invoked with the exception (possibly repeatedly for each
-	 * exception in the chain) and once with null for panels rendered below the call stack.
+	 * Add custom panel. The callback is invoked with each exception in the chain and once with null
+	 * for panels rendered below the call stack.
 	 * @param  callable(?\Throwable): ?array{tab: string, panel: string, agent?: string, bottom?: bool, collapsed?: bool}  $panel
 	 */
 	public function addPanel(callable $panel): static
@@ -132,7 +128,10 @@ class BlueScreen
 			header('Content-Type: text/html; charset=UTF-8');
 		}
 
-		$this->renderTemplate($exception, __DIR__ . '/dist/page.phtml');
+		$params = $this->prepareParams($exception);
+		$params['markdown'] = $this->renderMarkdown($params);
+		[$params['css'], $params['documentCss'], $params['js']] = $this->prepareAssets();
+		$this->renderTemplate(__DIR__ . '/dist/page.phtml', $params);
 	}
 
 
@@ -142,19 +141,21 @@ class BlueScreen
 	 */
 	public function renderAgent(\Throwable $exception, ?array $logLocation = null): string
 	{
-		return Helpers::capture(fn() => $this->renderTemplate($exception, __DIR__ . '/dist/agent.phtml', logLocation: $logLocation));
+		return $this->renderMarkdown($this->prepareParams($exception, toScreen: false, logLocation: $logLocation));
 	}
 
 
 	/** @internal */
 	public function renderToAjax(\Throwable $exception, DeferredContent $defer): void
 	{
+		$params = $this->prepareParams($exception);
+		$params['markdown'] = $this->renderMarkdown($params);
 		$defer->addSetup(
 			'Tracy.BlueScreen.loadAjax',
-			Helpers::capture(fn() => $this->renderTemplate($exception, __DIR__ . '/dist/content.phtml')),
+			Helpers::capture(fn() => $this->renderTemplate(__DIR__ . '/dist/content.phtml', $params)),
 		);
 		if (Helpers::isAgent()) {
-			$defer->addSetup('console.error', $this->renderAgent($exception));
+			$defer->addSetup('console.error', $params['markdown']);
 		}
 	}
 
@@ -165,54 +166,48 @@ class BlueScreen
 	 */
 	public function renderToFile(\Throwable $exception, string $file, ?array $logLocation = null): bool
 	{
-		if ($handle = @fopen($file, 'x')) { // @ file may already exist
-			ob_start(); // double buffer prevents sending HTTP headers in some PHP
-			ob_start(function ($buffer) use ($handle) {
-				fwrite($handle, $buffer);
-				return '';
-			}, 4096);
-			try {
-				$this->renderTemplate($exception, __DIR__ . '/dist/page.phtml', toScreen: false, logLocation: $logLocation);
-			} catch (\Throwable $e) {
-			}
-
-			ob_end_flush();
-			ob_end_clean();
-			fclose($handle);
-			if (isset($e)) {
-				@unlink($file); // @ file may have been deleted meanwhile
-				throw $e;
-			}
-
-			file_put_contents(substr($file, 0, -5) . '.md', $this->renderAgent($exception, $logLocation));
-			return true;
+		if (!$handle = @fopen($file, 'x')) { // @ file may already exist
+			return false;
 		}
 
-		return false;
+		ob_start(); // double buffer prevents sending HTTP headers in some PHP
+		ob_start(function ($buffer) use ($handle) {
+			fwrite($handle, $buffer);
+			return '';
+		}, 4096);
+		try {
+			$params = $this->prepareParams($exception, toScreen: false, logLocation: $logLocation);
+			[$params['css'], $params['documentCss'], $params['js']] = $this->prepareAssets();
+			$this->renderTemplate(__DIR__ . '/dist/page.phtml', $params);
+		} catch (\Throwable $e) {
+			ob_end_clean();
+			ob_end_clean();
+			fclose($handle);
+			@unlink($file); // @ file may have been deleted meanwhile
+			throw $e;
+		}
+
+		ob_end_flush();
+		ob_end_clean();
+		fclose($handle);
+
+		file_put_contents(substr($file, 0, -5) . '.md', $this->renderMarkdown($params));
+		return true;
 	}
 
 
 	/**
+	 * Collects the template variables of one rendering; the panels are called here, once per exception.
 	 * @param  ?array{file: string, line: int}  $logLocation
+	 * @return array<string, mixed>
 	 */
-	private function renderTemplate(
-		\Throwable $exception,
-		string $template,
-		bool $toScreen = true,
-		?array $logLocation = null,
-	): void
+	private function prepareParams(\Throwable $exception, bool $toScreen = true, ?array $logLocation = null): array
 	{
-		// expensive object-graph traversal is computed once and shared by all render targets (HTML page, AJAX, log file, agent markdown)
-		[$generators, $fibers] = $this->renderContext[$exception] ??= $this->findGeneratorsAndFibers($exception);
-		$headersSent = headers_sent($headersFile, $headersLine);
-		$obStatus = Debugger::$obStatus;
-		$showEnvironment = $this->showEnvironment && (!str_contains($exception->getMessage(), 'Allowed memory size'));
-		$info = array_filter($this->info);
-		$source = $this->getSource();
 		$lastError = $exception instanceof \ErrorException || $exception instanceof \Error
 			? null
 			: error_get_last();
-		$jsonBody = self::getJsonBody();
+		$headersSent = headers_sent($headersFile, $headersLine);
+		[$generators, $fibers] = $this->findGeneratorsAndFibers($exception);
 
 		if (function_exists('apache_request_headers')) {
 			$httpHeaders = apache_request_headers();
@@ -231,20 +226,58 @@ class BlueScreen
 		}
 
 		$this->snapshot = [];
-		$snapshot = &$this->snapshot[0];
-		$dump = $this->getDumper();
-		$agentDump = $this->getAgentDumper();
-
-		if (str_ends_with($template, 'page.phtml')) { // the only template embedding assets
-			[$css, $documentCss, $js] = $this->prepareAssets();
+		$exceptionPanels = new \SplObjectStorage;
+		foreach (Helpers::getExceptionChain($exception) as $ex) {
+			$exceptionPanels[$ex] = $this->renderPanels($ex);
 		}
 
-		$nonce = $toScreen ? Helpers::getNonce() : null;
-		$actions = $toScreen ? $this->renderActions($exception) : [];
-		$blueScreen = $this;
+		return [
+			'blueScreen' => $this,
+			'exception' => $exception,
+			'toScreen' => $toScreen,
+			'logLocation' => $logLocation,
+			'lastError' => $lastError,
+			'headersSent' => $headersSent,
+			'headersFile' => $headersFile,
+			'headersLine' => $headersLine,
+			'httpHeaders' => $httpHeaders,
+			'jsonBody' => self::getJsonBody(),
+			'generators' => $generators,
+			'fibers' => $fibers,
+			'exceptionPanels' => $exceptionPanels,
+			'panels' => $this->renderPanels(null),
+			'obStatus' => Debugger::$obStatus,
+			'showEnvironment' => $this->showEnvironment && !str_contains($exception->getMessage(), 'Allowed memory size'),
+			'info' => array_filter($this->info),
+			'source' => $this->getSource(),
+			'dump' => $this->getDumper(),
+			'agentDump' => $this->getAgentDumper(),
+			'nonce' => $toScreen ? Helpers::getNonce() : null,
+			'actions' => $toScreen ? $this->renderActions($exception) : [],
+		];
+	}
 
+
+	/**
+	 * Renders an HTML template; the dumps of the panels and the template share the snapshot.
+	 * @param  array<string, mixed>  $params
+	 */
+	private function renderTemplate(string $template, array $params): void
+	{
+		extract($params);
+		$snapshot = &$this->snapshot[0];
 		require $template;
 		$this->snapshot = [];
+	}
+
+
+	/** @param  array<string, mixed>  $params */
+	private function renderMarkdown(array $params): string
+	{
+		return Helpers::capture(function () use ($params): void {
+			extract($params);
+			require __DIR__ . '/dist/agent.phtml';
+		});
 	}
 
 
@@ -309,33 +342,8 @@ class BlueScreen
 			$res[] = (object) [
 				'tab' => "Error in panel $name",
 				'panel' => nl2br(Helpers::escapeHtml($e)),
+				'agent' => Helpers::escapeMd(get_debug_type($e) . ': ' . $e->getMessage() . "\nin " . $e->getFile() . ':' . $e->getLine()),
 			];
-		}
-
-		return $res;
-	}
-
-
-	/**
-	 * Collects markdown sections provided by custom panels via the 'agent' key.
-	 * @return list<\stdClass>
-	 */
-	private function renderPanelsAgent(?\Throwable $ex): array
-	{
-		$res = [];
-		foreach ($this->panels as $callback) {
-			try {
-				$panel = $callback($ex);
-				if (!empty($panel['tab']) && !empty($panel['agent'])) {
-					$res[] = (object) $panel;
-				}
-			} catch (\Throwable $e) {
-				is_callable($callback, true, $name);
-				$res[] = (object) [
-					'tab' => "Error in panel $name",
-					'agent' => Helpers::escapeMd(get_debug_type($e) . ': ' . $e->getMessage() . "\nin " . $e->getFile() . ':' . $e->getLine()),
-				];
-			}
 		}
 
 		return $res;

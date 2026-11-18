@@ -17,6 +17,8 @@
 {varType ?int $headersLine}
 {varType mixed[][] $obStatus}
 {varType Generator[] $generators}
+{varType stdClass[] $panels}
+{varType string $markdown}
 {varType Fiber[] $fibers}
 {* *}
 
@@ -31,7 +33,7 @@
 		{include 'section-lastMutedError.phtml'}
 
 		{do $bottomPanels = []}
-		{foreach $blueScreen->renderPanels(null) as $panel}
+		{foreach $panels as $panel}
 			{if !empty($panel->bottom)}
 				{do $bottomPanels[] = $panel}
 				{continueIf true}
@@ -72,8 +74,5 @@
 	</div>
 
 	<meta itemprop=tracy-snapshot content={$snapshot ?? []|json}>
-	{if $toScreen}
-		{* markdown source for the Copy button; must be after the snapshot meta, renderAgent() resets the snapshot state *}
-		<script type="application/json" class="tracy-markdown-source">{=Helpers::jsonEncode($blueScreen->renderAgent($exception), inScript: true)|noescape}</script>
-	{/if}
+	<script n:if="$toScreen" type="application/json" class="tracy-markdown-source">{=Helpers::jsonEncode($markdown, inScript: true)|noescape}</script>
 </div>

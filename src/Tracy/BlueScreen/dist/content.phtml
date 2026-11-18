@@ -19,38 +19,40 @@ use Tracy\Helpers;
 /** @var ?int $headersLine */
 /** @var mixed[][] $obStatus */
 /** @var Generator[] $generators */
+/** @var stdClass[] $panels */
+/** @var string $markdown */
 /** @var Fiber[] $fibers */
 echo '<div class="tracy-bs" id="tracy-bs" itemscope>
 	<a href="#" class="tracy-bs-toggle tracy-toggle">&#xfeff;</a>
 
 	<div class="tracy-bs-main">
 ';
-$ex = $exception /* pos 27:3 */;
-$exceptions = [] /* pos 28:3 */;
+$ex = $exception /* pos 29:3 */;
+$exceptions = [] /* pos 30:3 */;
 echo "\n";
 require __DIR__ . '/section-exception.phtml';
 require __DIR__ . '/section-lastMutedError.phtml';
 echo "\n";
-$bottomPanels = [] /* pos 33:3 */;
-foreach ($blueScreen->renderPanels(null) as $panel) /* pos 34:3 */ {
-	if (!empty($panel->bottom)) /* pos 35:4 */ {
-		$bottomPanels[] = $panel /* pos 36:5 */;
-		if (true) /* pos 37:5 */ continue;
+$bottomPanels = [] /* pos 35:3 */;
+foreach ($panels as $panel) /* pos 36:3 */ {
+	if (!empty($panel->bottom)) /* pos 37:4 */ {
+		$bottomPanels[] = $panel /* pos 38:5 */;
+		if (true) /* pos 39:5 */ continue;
 	}
 	echo "\n";
-	$collapsed = !isset($panel->collapsed) || $panel->collapsed /* pos 40:4 */;
+	$collapsed = !isset($panel->collapsed) || $panel->collapsed /* pos 42:4 */;
 	echo '		<section class="tracy-section">
 			<h2 class="tracy-section-label"><a href="#" data-tracy-ref="^+"';
-	echo ($ʟ_tmp = array_filter(['tracy-toggle', $collapsed ? 'tracy-collapsed' : null])) ? ' class="' . Tracy\Helpers::escapeHtml(implode(' ', $ʟ_tmp)) . '"' : '' /* pos 42:76 */;
+	echo ($ʟ_tmp = array_filter(['tracy-toggle', $collapsed ? 'tracy-collapsed' : null])) ? ' class="' . Tracy\Helpers::escapeHtml(implode(' ', $ʟ_tmp)) . '"' : '' /* pos 44:76 */;
 	echo '>';
-	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 42:122 */;
+	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 44:122 */;
 	echo '</a></h2>
 
 			<div';
-	echo ($ʟ_tmp = array_filter(['tracy-section-panel', $collapsed ? 'tracy-collapsed' : null])) ? ' class="' . Tracy\Helpers::escapeHtml(implode(' ', $ʟ_tmp)) . '"' : '' /* pos 44:17 */;
+	echo ($ʟ_tmp = array_filter(['tracy-section-panel', $collapsed ? 'tracy-collapsed' : null])) ? ' class="' . Tracy\Helpers::escapeHtml(implode(' ', $ʟ_tmp)) . '"' : '' /* pos 46:17 */;
 	echo '>
 				';
-	echo $panel->panel /* pos 45:6 */;
+	echo $panel->panel /* pos 47:6 */;
 	echo '
 			</div>
 		</section>
@@ -63,15 +65,15 @@ require __DIR__ . '/section-environment.phtml';
 require __DIR__ . '/section-cli.phtml';
 require __DIR__ . '/section-http.phtml';
 echo "\n";
-foreach ($bottomPanels as $panel) /* pos 54:12 */ {
+foreach ($bottomPanels as $panel) /* pos 56:12 */ {
 	echo '		<section class="tracy-section">
 			<h2 class="tracy-section-label"><a href="#" data-tracy-ref="^+" class="tracy-toggle">';
-	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 55:89 */;
+	echo Tracy\Helpers::escapeHtml($panel->tab) /* pos 57:89 */;
 	echo '</a></h2>
 
 			<div class="tracy-section-panel">
 				';
-	echo $panel->panel /* pos 58:5 */;
+	echo $panel->panel /* pos 60:5 */;
 	echo '
 			</div>
 		</section>
@@ -84,18 +86,18 @@ echo '
 			<ul>
 				<li><b><a href="https://github.com/sponsors/dg" target="_blank" rel="noreferrer noopener">Please support Tracy via a donation 💙️</a></b></li>
 				<li>Report generated at ';
-echo Tracy\Helpers::escapeHtml(date('Y/m/d H:i:s')) /* pos 65:29 */;
+echo Tracy\Helpers::escapeHtml(date('Y/m/d H:i:s')) /* pos 67:29 */;
 echo '</li>
 ';
-if ($logLocation) /* pos 66:9 */ {
+if ($logLocation) /* pos 68:9 */ {
 	echo '				<li>Logged from ';
-	echo Helpers::editorLink($logLocation['file'], $logLocation['line']) /* pos 66:41 */;
+	echo Helpers::editorLink($logLocation['file'], $logLocation['line']) /* pos 68:41 */;
 	echo '</li>
 ';
 }
-foreach ($info as $item) /* pos 67:9 */ {
+foreach ($info as $item) /* pos 69:9 */ {
 	echo '				<li>';
-	echo Tracy\Helpers::escapeHtml($item) /* pos 67:36 */;
+	echo Tracy\Helpers::escapeHtml($item) /* pos 69:36 */;
 	echo '</li>
 ';
 
@@ -108,12 +110,12 @@ echo '			</ul>
 	</div>
 
 	<meta itemprop=tracy-snapshot';
-echo ($ʟ_tmp = (Tracy\Helpers::jsonEncode($snapshot ?? []))) === null ? '' : ' content=\'' . $ʟ_tmp . '\'' /* pos 74:41 */;
+echo ($ʟ_tmp = (Tracy\Helpers::jsonEncode($snapshot ?? []))) === null ? '' : ' content=\'' . $ʟ_tmp . '\'' /* pos 76:41 */;
 echo '>
 ';
-if ($toScreen) /* pos 75:2 */ {
+if ($toScreen) /* pos 77:10 */ {
 	echo '	<script type="application/json" class="tracy-markdown-source">';
-	echo Helpers::jsonEncode($blueScreen->renderAgent($exception), inScript: true) /* pos 77:65 */;
+	echo Helpers::jsonEncode($markdown, inScript: true) /* pos 77:81 */;
 	echo '</script>
 ';
 }
