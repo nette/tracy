@@ -67,8 +67,8 @@ Three lazy modes drive how much goes to the client:
 makes `copySnapshot` a no-op — the whole snapshot is emitted, not a slice). It is
 filled by reference while `content.phtml` renders each dump and serialized once, at
 the very end of that template, into `<meta itemprop=tracy-snapshot>`;
-`BlueScreen::renderTemplate` resets `$this->snapshot` before and after the
-`require`. Bar dumps (`Debugger::barDump()`) are **self-contained** (`LAZY => true`,
+`BlueScreen::prepareParams` resets `$this->snapshot` before the panels dump into
+it and `BlueScreen::renderTemplate` after the `require`. Bar dumps (`Debugger::barDump()`) are **self-contained** (`LAZY => true`,
 own `data-tracy-snapshot` each); `Dumper::$liveSnapshot` (`LIVE`) is only a sink for
 third-party panels, flushed and reset by `panels.phtml` in its own meta tag.
 
