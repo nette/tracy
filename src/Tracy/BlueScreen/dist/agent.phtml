@@ -121,51 +121,52 @@ in ';
 				$allSimple = true /* pos 85:5 */;
 				$argParts = [] /* pos 86:5 */;
 				foreach ($row['args'] as $k => $v) /* pos 87:5 */ {
-					$argName = isset($params[$k]) && !$params[$k]->isVariadic() ? $params[$k]->name : $k /* pos 88:6 */;
-					$name = (is_string($argName) ? '$' : '#') . $argName /* pos 89:6 */;
-					$dump = rtrim($agentDump($v, (string) $argName)) /* pos 90:6 */;
+					$param = $params[$k] ?? (is_int($k) && $params && end($params)->isVariadic() ? end($params) : null) /* pos 88:6 */;
+					$argName = $param && !$param->isVariadic() ? $param->name : $k /* pos 89:6 */;
+					$name = (is_string($argName) ? '$' : '#') . $argName /* pos 90:6 */;
+					$dump = rtrim($agentDump($v, $param->name ?? (string) $k)) /* pos 91:6 */;
 					if (str_contains($dump, '
-') || strlen($dump) > 50) /* pos 91:6 */ {
-						$allSimple = false /* pos 92:7 */;
-					} else /* pos 93:6 */ {
-						$argParts[] = $name . ' = ' . $dump /* pos 94:7 */;
+') || strlen($dump) > 50) /* pos 92:6 */ {
+						$allSimple = false /* pos 93:7 */;
+					} else /* pos 94:6 */ {
+						$argParts[] = $name . ' = ' . $dump /* pos 95:7 */;
 					}
-					$complexArgs[] = $name . ' = ' . $dump /* pos 96:6 */;
+					$complexArgs[] = $name . ' = ' . $dump /* pos 97:6 */;
 				}
 
-				if ($allSimple) /* pos 98:5 */ {
-					$inlineArgs = implode(', ', $argParts) /* pos 99:6 */;
+				if ($allSimple) /* pos 99:5 */ {
+					$inlineArgs = implode(', ', $argParts) /* pos 100:6 */;
 				}
 			}
-			if ($inlineArgs) /* pos 102:4 */ {
-				echo Tracy\Helpers::escapeMd($j + 1) /* pos 103:5 */;
+			if ($inlineArgs) /* pos 103:4 */ {
+				echo Tracy\Helpers::escapeMd($j + 1) /* pos 104:5 */;
 				echo '. ';
-				echo Tracy\Helpers::escapeMd($funcName) /* pos 103:16 */;
+				echo Tracy\Helpers::escapeMd($funcName) /* pos 104:16 */;
 				echo '(';
-				echo Tracy\Helpers::escapeMd($inlineArgs) /* pos 103:28 */;
+				echo Tracy\Helpers::escapeMd($inlineArgs) /* pos 104:28 */;
 				echo ')
 ';
-			} elseif ($complexArgs) /* pos 104:4 */ {
-				echo Tracy\Helpers::escapeMd($j + 1) /* pos 105:5 */;
+			} elseif ($complexArgs) /* pos 105:4 */ {
+				echo Tracy\Helpers::escapeMd($j + 1) /* pos 106:5 */;
 				echo '. ';
-				echo Tracy\Helpers::escapeMd($funcName) /* pos 105:16 */;
+				echo Tracy\Helpers::escapeMd($funcName) /* pos 106:16 */;
 				echo '(';
 				echo Tracy\Helpers::escapeMd(implode(',
-', $complexArgs)) /* pos 105:28 */;
+', $complexArgs)) /* pos 106:28 */;
 				echo ')
 ';
-			} else /* pos 106:4 */ {
-				echo Tracy\Helpers::escapeMd($j + 1) /* pos 107:5 */;
+			} else /* pos 107:4 */ {
+				echo Tracy\Helpers::escapeMd($j + 1) /* pos 108:5 */;
 				echo '. ';
-				echo Tracy\Helpers::escapeMd($funcName) /* pos 107:16 */;
+				echo Tracy\Helpers::escapeMd($funcName) /* pos 108:16 */;
 				echo '()
 ';
 			}
 
 			echo '   in ';
-			echo Tracy\Helpers::escapeMd($location) /* pos 109:10 */;
+			echo Tracy\Helpers::escapeMd($location) /* pos 110:10 */;
 			echo "\n";
-			if (isset($row['file'], $row['line']) && @is_file($row['file'])) /* pos 110:4 */ {
+			if (isset($row['file'], $row['line']) && @is_file($row['file'])) /* pos 111:4 */ {
 				$_blocks['renderSource']($row['file'],$row['line']);
 			}
 			echo "\n";
@@ -177,99 +178,99 @@ in ';
 }
 
 echo "\n";
-if ($lastError) /* pos 118:1 */ {
+if ($lastError) /* pos 119:1 */ {
 	echo '
 ## Last Muted Error
 
 ';
-	echo Tracy\Helpers::escapeMd(Helpers::errorTypeToString($lastError['type'])) /* pos 122:2 */;
+	echo Tracy\Helpers::escapeMd(Helpers::errorTypeToString($lastError['type'])) /* pos 123:2 */;
 	echo ': ';
-	echo Tracy\Helpers::escapeMd($lastError['message']) /* pos 122:51 */;
+	echo Tracy\Helpers::escapeMd($lastError['message']) /* pos 123:51 */;
 	echo '
 in ';
-	echo Tracy\Helpers::escapeMd($lastError['file']) /* pos 123:5 */;
+	echo Tracy\Helpers::escapeMd($lastError['file']) /* pos 124:5 */;
 	echo ':';
-	echo Tracy\Helpers::escapeMd($lastError['line']) /* pos 123:24 */;
+	echo Tracy\Helpers::escapeMd($lastError['line']) /* pos 124:24 */;
 	echo "\n";
-	if (@is_file($lastError['file'])) /* pos 124:2 */ {
+	if (@is_file($lastError['file'])) /* pos 125:2 */ {
 		$_blocks['renderSource']($lastError['file'],$lastError['line']);
 	}
 }
 echo "\n";
-if (!Helpers::isCli() && isset($_SERVER['REQUEST_METHOD'])) /* pos 129:1 */ {
+if (!Helpers::isCli() && isset($_SERVER['REQUEST_METHOD'])) /* pos 130:1 */ {
 	echo '
 ## HTTP Request
 
 ';
-	echo Tracy\Helpers::escapeMd($_SERVER['REQUEST_METHOD']) /* pos 133:2 */;
+	echo Tracy\Helpers::escapeMd($_SERVER['REQUEST_METHOD']) /* pos 134:2 */;
 	echo ' ';
-	echo Tracy\Helpers::escapeMd($source) /* pos 133:31 */;
+	echo Tracy\Helpers::escapeMd($source) /* pos 134:31 */;
 	echo "\n";
-	if ($httpHeaders) /* pos 134:2 */ {
+	if ($httpHeaders) /* pos 135:2 */ {
 		echo '
 ### Headers
 
 ';
-		echo Tracy\Helpers::escapeMd($agentDump($httpHeaders)) /* pos 138:3 */;
+		echo Tracy\Helpers::escapeMd($agentDump($httpHeaders)) /* pos 139:3 */;
 		echo "\n";
 	}
 	echo "\n";
-	if (!empty($_GET)) /* pos 141:2 */ {
+	if (!empty($_GET)) /* pos 142:2 */ {
 		echo '
 ### $_GET
 
 ';
-		echo Tracy\Helpers::escapeMd($agentDump($_GET)) /* pos 145:3 */;
+		echo Tracy\Helpers::escapeMd($agentDump($_GET)) /* pos 146:3 */;
 		echo "\n";
 	}
 	echo "\n";
-	if (!empty($_POST)) /* pos 148:2 */ {
+	if (!empty($_POST)) /* pos 149:2 */ {
 		echo '
 ### $_POST
 
 ';
-		echo Tracy\Helpers::escapeMd($agentDump($_POST)) /* pos 152:3 */;
+		echo Tracy\Helpers::escapeMd($agentDump($_POST)) /* pos 153:3 */;
 		echo "\n";
 	}
 	echo "\n";
-	if (!empty($_COOKIE)) /* pos 155:2 */ {
+	if (!empty($_COOKIE)) /* pos 156:2 */ {
 		echo '
 ### $_COOKIE
 
 ';
-		echo Tracy\Helpers::escapeMd($agentDump($_COOKIE)) /* pos 159:3 */;
+		echo Tracy\Helpers::escapeMd($agentDump($_COOKIE)) /* pos 160:3 */;
 		echo "\n";
 	}
 }
 echo "\n";
-if ($showEnvironment) /* pos 163:1 */ {
+if ($showEnvironment) /* pos 164:1 */ {
 	echo '
 ## Environment
 
 | Key | Value |
 |-----|-------|
 | PHP | ';
-	echo Tracy\Helpers::escapeMd(\PHP_VERSION . ' (' . (\PHP_ZTS ? 'TS' : 'NTS') . ')') /* pos 169:10 */;
+	echo Tracy\Helpers::escapeMd(\PHP_VERSION . ' (' . (\PHP_ZTS ? 'TS' : 'NTS') . ')') /* pos 170:10 */;
 	echo ' |
 ';
-	if (isset($_SERVER['REQUEST_METHOD'])) /* pos 170:2 */ {
+	if (isset($_SERVER['REQUEST_METHOD'])) /* pos 171:2 */ {
 		echo '| Method | ';
-		echo Tracy\Helpers::escapeMd($_SERVER['REQUEST_METHOD']) /* pos 171:14 */;
+		echo Tracy\Helpers::escapeMd($_SERVER['REQUEST_METHOD']) /* pos 172:14 */;
 		echo ' |
 ';
 	}
 	echo '| Source | ';
-	echo Tracy\Helpers::escapeMd($source) /* pos 173:13 */;
+	echo Tracy\Helpers::escapeMd($source) /* pos 174:13 */;
 	echo ' |
 ';
-	if (isset($_SERVER['SERVER_SOFTWARE'])) /* pos 174:2 */ {
+	if (isset($_SERVER['SERVER_SOFTWARE'])) /* pos 175:2 */ {
 		echo '| Server | ';
-		echo Tracy\Helpers::escapeMd($_SERVER['SERVER_SOFTWARE']) /* pos 175:14 */;
+		echo Tracy\Helpers::escapeMd($_SERVER['SERVER_SOFTWARE']) /* pos 176:14 */;
 		echo ' |
 ';
 	}
 	echo '| Tracy | ';
-	echo Tracy\Helpers::escapeMd(Debugger::Version) /* pos 177:12 */;
+	echo Tracy\Helpers::escapeMd(Debugger::Version) /* pos 178:12 */;
 	echo ' |
 ';
 }

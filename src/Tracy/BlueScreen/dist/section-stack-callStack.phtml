@@ -121,14 +121,15 @@ foreach ($stack as $key => $row) /* pos 17:4 */ {
 			}
 			echo "\n";
 			foreach ($row['args'] as $k => $v) /* pos 66:7 */ {
-				$argName = isset($params[$k]) && !$params[$k]->isVariadic() ? $params[$k]->name : $k /* pos 67:8 */;
+				$param = $params[$k] ?? (is_int($k) && $params && end($params)->isVariadic() ? end($params) : null) /* pos 67:8 */;
+				$argName = $param && !$param->isVariadic() ? $param->name : $k /* pos 68:8 */;
 				echo '					<tr>
 						<th>';
-				echo Tracy\Helpers::escapeHtml(is_string($argName) ? '$' : '#') /* pos 69:13 */;
-				echo Tracy\Helpers::escapeHtml($argName) /* pos 69:46 */;
+				echo Tracy\Helpers::escapeHtml(is_string($argName) ? '$' : '#') /* pos 70:13 */;
+				echo Tracy\Helpers::escapeHtml($argName) /* pos 70:46 */;
 				echo '</th>
 						<td>';
-				echo $dump($v, (string) $argName) /* pos 70:13 */;
+				echo $dump($v, $param->name ?? (string) $k) /* pos 71:13 */;
 				echo '</td>
 					</tr>
 ';
