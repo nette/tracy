@@ -4,12 +4,13 @@ use Tracy\BlueScreen;
 use Tracy\Helpers;
 /** @var string $source */
 /** @var array<string,string> $httpHeaders */
+/** @var ?array<mixed> $jsonBody */
 /** @var callable $dump */
 /** @var bool $headersSent */
 /** @var ?string $headersFile */
 /** @var ?int $headersLine */
 echo "\n";
-if (Helpers::isCli()) /* pos 10:1 */ return;
+if (Helpers::isCli()) /* pos 11:1 */ return;
 echo '
 <section class="tracy-section">
 	<h2 class="tracy-section-label">
@@ -26,25 +27,25 @@ echo '
 			<div>
 				<div class="tracy-tab-panel tracy-active">
 					<h3>';
-echo Tracy\Helpers::escapeHtml($_SERVER['REQUEST_METHOD'] ?? 'URL') /* pos 26:10 */;
+echo Tracy\Helpers::escapeHtml($_SERVER['REQUEST_METHOD'] ?? 'URL') /* pos 27:10 */;
 echo ' <a';
-echo ($ʟ_tmp = ($source)) === null ? '' : ' href="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 26:58 */;
+echo ($ʟ_tmp = ($source)) === null ? '' : ' href="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 27:58 */;
 echo ' target="_blank" rel="noreferrer noopener" style="font-weight: normal">';
-echo Tracy\Helpers::escapeHtml($source) /* pos 26:138 */;
+echo Tracy\Helpers::escapeHtml($source) /* pos 27:138 */;
 echo '</a></h3>
 
 ';
-if ($httpHeaders) /* pos 28:11 */ {
+if ($httpHeaders) /* pos 29:11 */ {
 	echo '					<div class="tracy-pane">
 						<table class="tracy-sortable">
 ';
-	foreach ($httpHeaders as $k => $v) /* pos 30:12 */ {
+	foreach ($httpHeaders as $k => $v) /* pos 31:12 */ {
 		echo '							<tr>
 								<th>';
-		echo Tracy\Helpers::escapeHtml($k) /* pos 31:13 */;
+		echo Tracy\Helpers::escapeHtml($k) /* pos 32:13 */;
 		echo '</th>
 								<td>';
-		echo $dump($v, $k) /* pos 32:13 */;
+		echo $dump($v, $k) /* pos 33:13 */;
 		echo '</td>
 							</tr>
 ';
@@ -58,20 +59,20 @@ if ($httpHeaders) /* pos 28:11 */ {
 echo '
 					<h3>$_GET</h3>
 ';
-if (empty($_GET)) /* pos 38:6 */ {
+if (empty($_GET)) /* pos 39:6 */ {
 	echo '					<p><i>empty</i></p>
 ';
-} else /* pos 40:6 */ {
+} else /* pos 41:6 */ {
 	echo '					<div class="tracy-pane">
 						<table class="tracy-sortable">
 ';
-	foreach ($_GET as $k => $v) /* pos 43:13 */ {
+	foreach ($_GET as $k => $v) /* pos 44:13 */ {
 		echo '							<tr>
 								<th>';
-		echo Tracy\Helpers::escapeHtml($k) /* pos 44:14 */;
+		echo Tracy\Helpers::escapeHtml($k) /* pos 45:14 */;
 		echo '</th>
 								<td>';
-		echo $dump($v, $k) /* pos 45:14 */;
+		echo $dump($v, $k) /* pos 46:14 */;
 		echo '</td>
 							</tr>
 ';
@@ -83,30 +84,22 @@ if (empty($_GET)) /* pos 38:6 */ {
 ';
 }
 echo "\n";
-if (($_SERVER['REQUEST_METHOD'] ?? null) === 'POST') /* pos 51:6 */ {
-	if (empty($_POST)) /* pos 52:7 */ {
-		if (($post = file_get_contents('php://input', length: 2000)) === '') /* pos 53:8 */ {
-			echo '					<h3>$_POST</h3>
-					<p><i>empty</i></p>
-';
-		} else /* pos 56:8 */ {
-			echo '					<h3>POST (preview)</h3>
-					';
-			echo $dump($post) /* pos 58:9 */;
-			echo "\n";
-		}
-	} else /* pos 60:7 */ {
-		echo '					<h3>$_POST</h3>
+if (($_SERVER['REQUEST_METHOD'] ?? null) === 'POST') /* pos 52:6 */ {
+	$post = $_POST ?: $jsonBody /* pos 53:7 */;
+	if ($post) /* pos 54:7 */ {
+		echo '					<h3>';
+		echo Tracy\Helpers::escapeHtml($_POST ? '$_POST' : 'POST (JSON)') /* pos 55:12 */;
+		echo '</h3>
 					<div class="tracy-pane">
 						<table class="tracy-sortable">
 ';
-		foreach ($_POST as $k => $v) /* pos 64:14 */ {
+		foreach ($post as $k => $v) /* pos 58:14 */ {
 			echo '							<tr>
 								<th>';
-			echo Tracy\Helpers::escapeHtml($k) /* pos 65:15 */;
+			echo Tracy\Helpers::escapeHtml($k) /* pos 59:15 */;
 			echo '</th>
 								<td>';
-			echo $dump($v, $k) /* pos 66:15 */;
+			echo $dump($v, $k) /* pos 60:15 */;
 			echo '</td>
 							</tr>
 ';
@@ -116,7 +109,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? null) === 'POST') /* pos 51:6 */ {
 		echo '						</table>
 					</div>
 ';
+	} elseif ($length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0)) /* pos 64:7 */ {
+		echo '					<h3>POST</h3>
+					<p><i>';
+		echo Tracy\Helpers::escapeHtml($length) /* pos 66:14 */;
+		echo ' bytes</i></p>
+';
+	} else /* pos 67:7 */ {
+		echo '					<h3>$_POST</h3>
+					<p><i>empty</i></p>
+';
 	}
+
 }
 echo '
 					<h3>$_COOKIE</h3>

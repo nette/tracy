@@ -2,6 +2,7 @@
 {use Tracy\Helpers}
 {varType string $source}
 {varType array<string, string> $httpHeaders}
+{varType ?array<mixed> $jsonBody}
 {varType callable $dump}
 {varType bool $headersSent}
 {varType ?string $headersFile}
@@ -49,24 +50,23 @@
 					{/if}
 
 					{if ($_SERVER['REQUEST_METHOD'] ?? null) === 'POST'}
-						{if empty($_POST)}
-							{if ($post = file_get_contents('php://input', length: 2000)) === ''}
-								<h3>$_POST</h3>
-								<p><i>empty</i></p>
-							{else}
-								<h3>POST (preview)</h3>
-								{$dump($post)}
-							{/if}
-						{else}
-							<h3>$_POST</h3>
+						{do $post = $_POST ?: $jsonBody}
+						{if $post}
+							<h3>{$_POST ? '$_POST' : 'POST (JSON)'}</h3>
 							<div class="tracy-pane">
 								<table class="tracy-sortable">
-									<tr n:foreach="$_POST as $k => $v">
+									<tr n:foreach="$post as $k => $v">
 										<th>{$k}</th>
 										<td>{$dump($v, $k)}</td>
 									</tr>
 								</table>
 							</div>
+						{elseif $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0)}
+							<h3>POST</h3>
+							<p><i>{$length} bytes</i></p>
+						{else}
+							<h3>$_POST</h3>
+							<p><i>empty</i></p>
 						{/if}
 					{/if}
 

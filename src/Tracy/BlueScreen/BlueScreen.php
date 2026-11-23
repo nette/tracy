@@ -7,7 +7,7 @@
 
 namespace Tracy;
 
-use function count, function_exists, in_array;
+use function count, function_exists, in_array, is_array, strlen;
 use const INFO_CONFIGURATION, INFO_MODULES, PHP_VERSION_ID;
 
 
@@ -17,6 +17,7 @@ use const INFO_CONFIGURATION, INFO_MODULES, PHP_VERSION_ID;
 class BlueScreen
 {
 	private const MaxMessageLength = 2000;
+	private const MaxJsonBodyLength = 10_000;
 
 	/** @var string[] */
 	public array $info = [];
@@ -198,6 +199,7 @@ class BlueScreen
 		$lastError = $exception instanceof \ErrorException || $exception instanceof \Error
 			? null
 			: error_get_last();
+		$jsonBody = self::getJsonBody();
 
 		if (function_exists('apache_request_headers')) {
 			$httpHeaders = apache_request_headers();
@@ -635,5 +637,17 @@ class BlueScreen
 
 		Helpers::traverseValue($object, $add);
 		return [$generators, $fibers];
+	}
+
+
+	/**
+	 * Returns the request body decoded if it is a JSON object or array of at most MaxJsonBodyLength bytes.
+	 * @return ?array<mixed>
+	 */
+	private static function getJsonBody(): ?array
+	{
+		$body = (string) file_get_contents('php://input', length: self::MaxJsonBodyLength + 1);
+		$data = strlen($body) <= self::MaxJsonBodyLength ? json_decode($body, true) : null;
+		return is_array($data) ? $data : null;
 	}
 }
