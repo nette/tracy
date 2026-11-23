@@ -38,6 +38,7 @@ class BlueScreen
 	/** @var string[] */
 	public array $keysToHide = [
 		'password', 'passwd', 'pass', 'pwd', 'creditcard', 'credit card', 'cc', 'pin', 'authorization',
+		'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_PW', 'PHP_AUTH_DIGEST',
 		self::class . '::$snapshot',
 		'Exception::$trace', 'Error::$trace', // arguments are shown in the call stack, where they are hidden by name
 	];
