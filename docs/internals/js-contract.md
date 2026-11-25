@@ -103,7 +103,7 @@ sheet the Bar adopts for `Dumper::toHtml()` output (class-scoped `toggle` +
 direction: ltr }`); custom properties survive `all`, and `--tracy-space` is defined
 on `:root, :host`.
 
-The **standalone BlueScreen page** (`BlueScreen::renderTemplate()`) is the exception
+The **standalone BlueScreen page** (`BlueScreen::prepareAssets()`) is the exception
 to "no `<style>`": it puts the CSS (layered Tracy sheets, then unlayered custom
 CSS) into `<style class="tracy-debug">` in `<head>`, so the page renders without
 JavaScript; `BlueScreen.init()` **moves** every `style.tracy-debug` into the shadow

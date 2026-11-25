@@ -3,14 +3,15 @@
 use Tracy\Helpers;
 /** @var Tracy\BlueScreen $blueScreen */
 /** @var Throwable $exception */
+/** @var bool $toScreen */
 /** @var ?string $nonce */
 /** @var string $css */
 /** @var string $documentCss */
 /** @var string $js */
 /** @var string $source */
-$title = $blueScreen->getExceptionTitle($exception) /* pos 9:1 */;
-$code = $exception->getCode() ? ' #' . $exception->getCode() : null /* pos 10:1 */;
-$chain = Helpers::getExceptionChain($exception) /* pos 11:1 */;
+$title = $blueScreen->getExceptionTitle($exception) /* pos 10:1 */;
+$code = $exception->getCode() ? ' #' . $exception->getCode() : null /* pos 11:1 */;
+$chain = Helpers::getExceptionChain($exception) /* pos 12:1 */;
 echo '<!DOCTYPE html><!-- "\' --></textarea></script></style></pre></xmp></a></iframe></noembed></noframes></noscript></option></select></template></title></table></p></code>
 
 <html>
@@ -21,26 +22,26 @@ echo '<!DOCTYPE html><!-- "\' --></textarea></script></style></pre></xmp></a></i
 	<meta name="generator" content="Tracy by Nette Framework">
 
 	<title>';
-echo Tracy\Helpers::escapeHtml($title) /* pos 23:9 */;
+echo Tracy\Helpers::escapeHtml($title) /* pos 24:9 */;
 echo ': ';
-echo Tracy\Helpers::escapeHtml($exception->getMessage()) /* pos 23:19 */;
-echo Tracy\Helpers::escapeHtml($code) /* pos 23:45 */;
+echo Tracy\Helpers::escapeHtml($exception->getMessage()) /* pos 24:19 */;
+echo Tracy\Helpers::escapeHtml($code) /* pos 24:45 */;
 echo '</title>
 	<!-- in ';
-echo Tracy\Helpers::escapeHtml($exception->getFile()) /* pos 24:10 */;
+echo Tracy\Helpers::escapeHtml($exception->getFile()) /* pos 25:10 */;
 echo ':';
-echo Tracy\Helpers::escapeHtml($exception->getLine()) /* pos 24:34 */;
+echo Tracy\Helpers::escapeHtml($exception->getLine()) /* pos 25:34 */;
 echo ' -->
 ';
-if (count($chain) > 1) /* pos 25:2 */ {
+if (count($chain) > 1) /* pos 26:2 */ {
 	echo '	<!--';
-	foreach (array_slice($chain, 1) as $ex) /* pos 26:6 */ {
+	foreach (array_slice($chain, 1) as $ex) /* pos 27:6 */ {
 		echo '
 	caused by ';
-		echo Tracy\Helpers::escapeHtml(get_debug_type($ex)) /* pos 27:12 */;
+		echo Tracy\Helpers::escapeHtml(get_debug_type($ex)) /* pos 28:12 */;
 		echo ': ';
-		echo Tracy\Helpers::escapeHtml($ex->getMessage()) /* pos 27:35 */;
-		echo Tracy\Helpers::escapeHtml($ex->getCode() ? ' #' . $ex->getCode() : null) /* pos 27:54 */;
+		echo Tracy\Helpers::escapeHtml($ex->getMessage()) /* pos 28:35 */;
+		echo Tracy\Helpers::escapeHtml($ex->getCode() ? ' #' . $ex->getCode() : null) /* pos 28:54 */;
 		echo '
 	';
 
@@ -50,18 +51,18 @@ if (count($chain) > 1) /* pos 25:2 */ {
 ';
 }
 echo '	<!-- ';
-echo Tracy\Helpers::escapeHtml($source) /* pos 30:7 */;
+echo Tracy\Helpers::escapeHtml($source) /* pos 31:7 */;
 echo ' -->
 
 	<style class="tracy-debug"';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 32:36 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 33:36 */;
 echo '>';
-echo str_replace('</', '<\\/', $css) /* pos 32:44 */;
+echo str_replace('</', '<\\/', $css) /* pos 33:44 */;
 echo '</style>
 	<style';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 33:16 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 34:16 */;
 echo '>';
-echo str_replace('</', '<\\/', $documentCss) /* pos 33:24 */;
+echo str_replace('</', '<\\/', $documentCss) /* pos 34:24 */;
 echo '</style>
 </head>
 
@@ -71,21 +72,21 @@ echo '</style>
 require __DIR__ . '/content.phtml';
 echo '
 <script';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 40:16 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 41:16 */;
 echo '>
 \'use strict\';
 ';
-echo str_replace(['<!--', '</s'], ['<\\!--', '<\\/s'], $js) /* pos 42:1 */;
+echo str_replace(['<!--', '</s'], ['<\\!--', '<\\/s'], $js) /* pos 43:1 */;
 echo '
 Tracy.BlueScreen.init();
 
 ';
-if (Helpers::isAgent()) /* pos 45:1 */ {
+if ($toScreen && Helpers::isAgent()) /* pos 46:1 */ {
 	echo 'document.title=';
-	echo Tracy\Helpers::jsonEncode('Tracy: ' . $title . ': ' . $exception->getMessage() . $code, true) /* pos 46:17 */;
+	echo Tracy\Helpers::jsonEncode('Tracy: ' . $title . ': ' . $exception->getMessage() . $code, true) /* pos 47:17 */;
 	echo ';
 console.error(';
-	echo Tracy\Helpers::jsonEncode($blueScreen->renderAgent($exception), true) /* pos 47:16 */;
+	echo Tracy\Helpers::jsonEncode($blueScreen->renderAgent($exception), true) /* pos 48:16 */;
 	echo ');
 ';
 }

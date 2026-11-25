@@ -66,11 +66,15 @@ class BlueScreen
 	/** @var \WeakMap<\Fiber|\Generator, true> */
 	private \WeakMap $fibers;
 
+	/** @var \WeakMap<\Throwable, array{array<int, mixed>, array<int, mixed>}> */
+	private \WeakMap $renderContext;
+
 
 	public function __construct()
 	{
 		$this->fileGenerators[] = self::generateNewPhpFileContents(...);
 		$this->fibers = new \WeakMap;
+		$this->renderContext = new \WeakMap;
 	}
 
 
@@ -197,7 +201,8 @@ class BlueScreen
 		?array $logLocation = null,
 	): void
 	{
-		[$generators, $fibers] = $this->findGeneratorsAndFibers($exception);
+		// expensive object-graph traversal is computed once and shared by all render targets (HTML page, AJAX, log file, agent markdown)
+		[$generators, $fibers] = $this->renderContext[$exception] ??= $this->findGeneratorsAndFibers($exception);
 		$headersSent = headers_sent($headersFile, $headersLine);
 		$obStatus = Debugger::$obStatus;
 		$showEnvironment = $this->showEnvironment && (!str_contains($exception->getMessage(), 'Allowed memory size'));
@@ -229,6 +234,22 @@ class BlueScreen
 		$dump = $this->getDumper();
 		$agentDump = $this->getAgentDumper();
 
+		if (str_ends_with($template, 'page.phtml')) { // the only template embedding assets
+			[$css, $documentCss, $js] = $this->prepareAssets();
+		}
+
+		$nonce = $toScreen ? Helpers::getNonce() : null;
+		$actions = $toScreen ? $this->renderActions($exception) : [];
+		$blueScreen = $this;
+
+		require $template;
+		$this->snapshot = [];
+	}
+
+
+	/** @return array{string, string, string}  minified CSS, document CSS and JS for the standalone error page */
+	private function prepareAssets(): array
+	{
 		// the <style> serves the document until bluescreen.js moves it into the shadow root;
 		// layers order Tracy's own sheets, custom CSS stays unlayered
 		$css = [
@@ -245,8 +266,7 @@ class BlueScreen
 			'}',
 			...array_map(file_get_contents(...), Debugger::$customCssFiles),
 		];
-		$css = Helpers::minifyCss(implode('', $css));
-		$documentCss = Helpers::minifyCss((string) file_get_contents(__DIR__ . '/assets/document.css'));
+		$documentCss = (string) file_get_contents(__DIR__ . '/assets/document.css');
 
 		$js = array_map(fn($file) => '(function(){' . file_get_contents($file) . '})();', [
 			__DIR__ . '/../assets/helpers.js',
@@ -256,14 +276,8 @@ class BlueScreen
 			__DIR__ . '/../Dumper/assets/dumper.js',
 			__DIR__ . '/assets/bluescreen.js',
 		]);
-		$js = Helpers::minifyJs(implode('', $js));
 
-		$nonce = $toScreen ? Helpers::getNonce() : null;
-		$actions = $toScreen ? $this->renderActions($exception) : [];
-		$blueScreen = $this;
-
-		require $template;
-		$this->snapshot = [];
+		return [Helpers::minifyCss(implode('', $css)), Helpers::minifyCss($documentCss), Helpers::minifyJs(implode('', $js))];
 	}
 
 
