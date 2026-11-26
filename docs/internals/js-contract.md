@@ -196,6 +196,9 @@ server-rendered dump toggles).
   classes `.tracy-bs`, `.tracy-bs-toggle`, `style.tracy-debug`,
   `style.tracy-dump-style`; the class `tracy-bs-visible` on `<html>`, which
   `document.css` keys on.
+- BlueScreen "copy as markdown": `a[data-tracy-copy]` (rendered `hidden`, shown by
+  `BlueScreen.initCopyButton` only when `navigator.clipboard` exists) copies the
+  JSON string in `script.tracy-markdown-source`, emitted only when `$toScreen`.
 - Panel wiring (`panels.phtml` ↔ bar.js): `.tracy-panel` with `data-tracy-content`
   (HTML injected by `Panel.init`, entity-escaped, not JSON) and
   `id="tracy-debug-panel-<id><suffix>"`; the tab's `rel` carries the same id
