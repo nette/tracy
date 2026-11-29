@@ -127,7 +127,7 @@ final class CodeHighlighter
 	{
 		return preg_replace_callback(
 			'#/\*sensitive\{\*/.*?/\*}\*/#s',
-			fn($m) => Dumper\Describer::HiddenValue . str_repeat("\n", substr_count($m[0], "\n")),
+			fn($m) => Redactor::HiddenValue . str_repeat("\n", substr_count($m[0], "\n")),
 			$code,
 		);
 	}

@@ -40,7 +40,7 @@ class Dumper
 		LOCATION_SOURCE = 0b0011, // additionally shows where dump was called
 		LOCATION_LINK = self::LOCATION_SOURCE; // deprecated
 
-	public const HIDDEN_VALUE = Describer::HiddenValue;
+	public const HIDDEN_VALUE = Redactor::HiddenValue;
 
 	/** @var array{0?: Dumper\Value[], 1?: mixed[]} */
 	public static array $liveSnapshot = [];
@@ -163,17 +163,6 @@ class Dumper
 
 
 	/**
-	 * Hides values of sensitive query parameters in URL or query string.
-	 * @param  array<string, mixed>  $options
-	 * @internal
-	 */
-	public static function hideSensitiveQuery(string $url, array $options = []): string
-	{
-		return (new self($options))->describer->hideSensitiveQuery($url);
-	}
-
-
-	/**
 	 * Renders <script> & <style>
 	 */
 	public static function renderAssets(): void
@@ -214,13 +203,11 @@ class Dumper
 		$location = $options[self::LOCATION] ?? 0;
 		$location = $location === true ? ~0 : (int) $location;
 
-		$describer = $this->describer = new Describer;
+		$describer = $this->describer = new Describer(new Redactor($options[self::KEYS_TO_HIDE] ?? [], $options[self::SCRUBBER] ?? null));
 		$describer->maxDepth = (int) ($options[self::DEPTH] ?? $describer->maxDepth);
 		$describer->maxLength = (int) ($options[self::TRUNCATE] ?? $describer->maxLength);
 		$describer->maxItems = (int) ($options[self::ITEMS] ?? $describer->maxItems);
 		$describer->debugInfo = (bool) ($options[self::DEBUGINFO] ?? $describer->debugInfo);
-		$describer->scrubber = $options[self::SCRUBBER] ?? $describer->scrubber;
-		$describer->keysToHide = self::prepareKeysToHide($options[self::KEYS_TO_HIDE] ?? []);
 		$describer->resourceExposers = ($options['resourceExporters'] ?? []) + self::$resources;
 		$describer->objectExposers = ($options[self::OBJECT_EXPORTERS] ?? []) + self::$objectExporters;
 		$describer->enumProperties = self::$enumProperties;
@@ -249,24 +236,6 @@ class Dumper
 		$renderer->classLocation = !(~$location & self::LOCATION_CLASS);
 		$renderer->theme = ($options[self::THEME] ?? $renderer->theme) ?: null;
 		$renderer->hash = $options[self::HASH] ?? true;
-	}
-
-
-	/**
-	 * Adds both names of an HTTP header (X-Token and HTTP_X_TOKEN) to each key.
-	 * @param  array<string|int>  $keys
-	 * @return array<string, int>
-	 */
-	private static function prepareKeysToHide(array $keys): array
-	{
-		$res = [];
-		foreach ($keys as $key) {
-			$key = strtolower((string) $key);
-			$header = strtr(preg_replace('#^http_#', '', $key), '_', '-');
-			array_push($res, $key, $header, 'http_' . strtr($header, '-', '_'));
-		}
-
-		return array_flip($res);
 	}
 
 

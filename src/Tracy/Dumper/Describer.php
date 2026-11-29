@@ -7,7 +7,7 @@
 
 namespace Tracy\Dumper;
 
-use Tracy\Helpers;
+use Tracy\{Helpers, Redactor};
 use function count, is_array, is_bool, is_float, is_int, is_object, is_resource, is_string, strlen;
 
 
@@ -17,8 +17,6 @@ use function count, is_array, is_bool, is_float, is_int, is_object, is_resource,
  */
 final class Describer
 {
-	public const HiddenValue = '*****';
-
 	// Number.MAX_SAFE_INTEGER
 	private const JsSafeInteger = (1 << 53) - 1;
 
@@ -29,12 +27,6 @@ final class Describer
 	/** @var Value[] */
 	public array $snapshot = [];
 	public bool $debugInfo = false;
-
-	/** @var array<string, int> */
-	public array $keysToHide = [];
-
-	/** @var ?(callable(string $key, mixed $value, ?string $class): bool) */
-	public $scrubber;
 
 	public bool $location = false;
 
@@ -49,6 +41,12 @@ final class Describer
 
 	/** @var array<string, int> */
 	public array $references = [];
+
+
+	public function __construct(
+		public Redactor $redactor = new Redactor,
+	) {
+	}
 
 
 	public function describe(mixed $var): \stdClass
@@ -305,41 +303,13 @@ final class Describer
 	 */
 	public function describeSensitive(string $key, mixed $val, ?string $class = null): ?Value
 	{
-		if (!$this->isSensitive($key, $val, $class)) {
+		if (!$this->redactor->isSensitive($key, $val, $class)) {
 			return null;
 		} elseif ($val instanceof \SensitiveParameterValue) {
 			$val = $val->getValue();
 		}
 
-		return new Value(Value::TypeText, self::HiddenValue . ' (' . get_debug_type($val) . ')');
-	}
-
-
-	/**
-	 * Hides values of query parameters whose name or any [segment] of it is sensitive, in URL or query string.
-	 */
-	public function hideSensitiveQuery(string $url): string
-	{
-		return preg_replace_callback('#(?<=^|[?&])([^&=?/]+)=([^&]*)#', function (array $m): string {
-			$name = urldecode($m[1]);
-			$value = urldecode($m[2]);
-			foreach (array_unique([$name, ...preg_split('#[[\]]+#', $name, flags: PREG_SPLIT_NO_EMPTY)]) as $key) {
-				if ($this->isSensitive($key, $value)) {
-					return $m[1] . '=' . self::HiddenValue;
-				}
-			}
-
-			return $m[0];
-		}, $url);
-	}
-
-
-	private function isSensitive(string $key, mixed $val, ?string $class = null): bool
-	{
-		return $val instanceof \SensitiveParameterValue
-			|| ($this->scrubber !== null && ($this->scrubber)($key, $val, $class))
-			|| isset($this->keysToHide[strtolower($key)])
-			|| isset($this->keysToHide[strtolower($class . '::$' . $key)]);
+		return new Value(Value::TypeText, Redactor::HiddenValue . ' (' . get_debug_type($val) . ')');
 	}
 
 

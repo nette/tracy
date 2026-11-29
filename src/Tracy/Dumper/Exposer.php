@@ -9,6 +9,7 @@ namespace Tracy\Dumper;
 
 use Dom;
 use Ds;
+use Tracy\Redactor;
 use Uri;
 use function array_key_exists, count;
 use const PHP_VERSION_ID;
@@ -246,8 +247,8 @@ final class Exposer
 
 		if (isset($props['password'][1])) {
 			$uri = $uri instanceof Uri\WhatWg\Url
-				? $uri->withPassword(Describer::HiddenValue)
-				: $uri->withUserInfo($uri->getRawUsername() . ':' . Describer::HiddenValue);
+				? $uri->withPassword(Redactor::HiddenValue)
+				: $uri->withUserInfo($uri->getRawUsername() . ':' . Redactor::HiddenValue);
 		}
 
 		$describer->addPropertyTo($value, 'uri', $uri instanceof Uri\WhatWg\Url ? $uri->toAsciiString() : $uri->toRawString());

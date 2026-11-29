@@ -88,7 +88,7 @@ class Debugger
 	public static ?bool $showLocation = null;
 
 	/** @var string[] sensitive keys not displayed by dump() */
-	public static array $keysToHide = [];
+	public static array $keysToHide = Redactor::DefaultKeys;
 
 	/** theme for dump() */
 	public static string $dumpTheme = 'light';

@@ -78,17 +78,22 @@ third-party panels, flushed and reset by `panels.phtml` in its own meta tag.
 Debugger path overrides them (`Debugger::dumpOptions()` feeds `dump()`/`barDump()`
 from `Debugger::$maxDepth` etc.; `Debugger::agentDumpOptions()` and
 `BlueScreen::getAgentDumper()` use depth 3; `BlueScreen::$maxDepth` is 5 and is
-independent of `Debugger::$max*`). Sensitive values (`SensitiveParameterValue`, the
-`scrubber`, or a key/`Class::$key` in `keysToHide`, matched case-insensitively)
-render as `***** (type)`. A header is in a report twice, as `X-Api-Key` and in
-`$_SERVER` as `HTTP_X_API_KEY`, so `Dumper::prepareKeysToHide()` adds both names to
-each key. They are prepared there and not compared in `Describer::isSensitive()`:
-a call of a user function in it crashes PHP 8.2 and 8.3 with the function JIT.
-Hiding covers array keys, reflected properties and the arrays returned by
-`__debugInfo`/object exporters — but **not** properties an exporter adds via
-`addPropertyTo()` with the default `PropertyVirtual` type, unless the exporter
-passes it `describeSensitive()` as `described` (closure `use` variables and Uri
-components do).
+independent of `Debugger::$max*`). Sensitive values render as `***** (type)`.
+What is sensitive is decided by `Tracy\Redactor`, the one home of the rule, which
+`Dumper` builds from `KEYS_TO_HIDE` and `SCRUBBER` and hands to the `Describer`:
+a `SensitiveParameterValue`, the `scrubber`, an entry equal to the whole key
+(case-insensitively; `HTTP_X_API_KEY` from `$_SERVER` is an entry for the header
+`X-Api-Key` too), an entry whose words occur among the key's words as a
+consecutive run (words split at non-alphanumerics, camelCase and letter/digit
+transitions, so `api key` matches `X-Api-Key` and `apiKey`, while `pin` does not
+match `shipping`), or a `Class::$key` entry, which matches only exactly. The
+result per key is cached in the `Redactor`, whose lifetime is one `Dumper`.
+`Redactor::DefaultKeys` is the one default list: `Debugger::$keysToHide` is it,
+`BlueScreen::$keysToHide` extends it. Hiding covers array keys, reflected
+properties and the arrays returned by `__debugInfo`/object exporters — but **not**
+properties an exporter adds via `addPropertyTo()` with the default
+`PropertyVirtual` type, unless the exporter passes it `describeSensitive()` as
+`described` (closure `use` variables and Uri components do).
 
 **Cycles are broken at describe time (the `TypeRef` depth guard above) but
 classified at render time:** the renderer tracks `parents` (open on the current

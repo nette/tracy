@@ -40,8 +40,7 @@ class BlueScreen
 
 	/** @var string[] */
 	public array $keysToHide = [
-		'password', 'passwd', 'pass', 'pwd', 'creditcard', 'credit card', 'cc', 'pin', 'authorization',
-		'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_PW', 'PHP_AUTH_DIGEST',
+		...Redactor::DefaultKeys,
 		self::class . '::$snapshot',
 		'Exception::$trace', 'Error::$trace', // arguments are shown in the call stack, where they are hidden by name
 	];
@@ -583,10 +582,7 @@ class BlueScreen
 	/** @internal */
 	public function hideSensitiveQuery(string $url): string
 	{
-		return Dumper::hideSensitiveQuery($url, [
-			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
-		]);
+		return (new Redactor($this->getKeysToHide(), $this->scrubber))->hideQuery($url);
 	}
 
 
