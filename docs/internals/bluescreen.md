@@ -78,12 +78,6 @@ itself, so the internal snapshot never leaks into a dump, and `Exception::$trace
 feeds `dump()` only); `TracyExtension` pushes `keysToHide` into both, but depth and
 length only into `Debugger`.
 
-**In production mode the report hides more**, because it is stored in the log directory and
-holds data of real users. `Debugger::getBlueScreen()` binds the `@internal`
-`BlueScreen::$productionMode` by reference to `Debugger::$productionMode`, so a BlueScreen
-created by the user is never strict. `createRedactor()` then gets `keysToHide` extended by the
-session cookie (`session_name()`), the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE`.
-
 **Ordering invariant:** the shared snapshot is populated by reference *while* the
 template renders each dump; its serialized form is written only at the very end of
 `content.phtml` into `<meta itemprop=tracy-snapshot …>`. Moving that meta tag
@@ -111,6 +105,27 @@ decision. A new place printing request-derived text or an exception message must
 `$redactor` too. Not covered: shorter values, values in HTML-escaped form inside panel markup,
 PHP source snippets (they have `/*sensitive{*/` instead), `phpinfo()`, and the raw URL of the
 "skip error" action, which `Helpers::getSource()` keeps because it has to reload the real URL.
+
+**In production mode the report hides more**, because it is stored in the log directory and
+holds data of real users. `Debugger::getBlueScreen()` binds the `@internal`
+`BlueScreen::$productionMode` by reference to `Debugger::$productionMode`, so a BlueScreen
+created by the user is never strict. `createRedactor()` then calls
+`Redactor::hideCookiesAndEnvironment()` before collecting. The session cookie (`session_name()`),
+the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE` as a whole become sensitive keys (whole,
+case-insensitive) and feed the value layer like any other, and so does the id of an active
+session, which covers an id regenerated during the request. Every key of `$_SERVER` that is not a
+request variable is taken as an environment variable and hidden **only under its name**: matched
+exactly and case-sensitively, so that `PATH` does not hide a `path` key elsewhere, and never
+collected, because masking values such as `/var/www` or `production` everywhere would make the
+report unreadable. `Redactor::isSensitive()` is the private `isSecret()` (keys, scrubber,
+`SensitiveParameterValue`) or the environment set, and collection asks `isSecret()` alone, so an
+environment variable with a sensitive name (`DB_PASSWORD`) is still masked everywhere. The request
+variables are an allowlist in `Redactor::ServerVariables` (CGI/1.1 meta-variables, those web
+servers and PHP add) plus the prefixes `HTTP_` and `SSL_`, also behind Apache's repeated
+`REDIRECT_`. It has to be an allowlist failing closed, not `getenv()`: under CGI and FastCGI the
+whole request arrives as environment variables, so `getenv()` would hide the entire table under
+php-cgi and php-fpm, while an unknown server variable merely loses its value. Other cookies in `$_COOKIE`, `argv`,
+constants and `$_SESSION` are still hidden only by keys.
 
 `getDumper()`, `getAgentDumper()`, `getSource()` and `formatMessage()` use the `Redactor` of
 the rendering in progress (so a panel dumping through `getDumper()` is masked as well); called

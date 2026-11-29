@@ -47,7 +47,7 @@ class BlueScreen
 
 	public bool $showEnvironment = true;
 
-	/** @internal hides also the session cookie and cookie headers, bound to Debugger::$productionMode */
+	/** @internal hides also cookies and environment variables, bound to Debugger::$productionMode */
 	public ?bool $productionMode = false;
 
 	/** @var array<\Closure(?\Throwable): ?array{tab: string, panel: string, agent?: string, bottom?: bool, collapsed?: bool}> */
@@ -585,21 +585,13 @@ class BlueScreen
 	 */
 	public function createRedactor(): Redactor
 	{
-		$redactor = new Redactor($this->getKeysToHide(), $this->scrubber);
+		$redactor = new Redactor($this->keysToHide, $this->scrubber);
+		if ($this->productionMode) {
+			$redactor->hideCookiesAndEnvironment();
+		}
+
 		$redactor->collectValues($_GET, $_POST, self::getJsonBody() ?? [], $_COOKIE, $_SERVER, self::getHttpHeaders(), $_SESSION ?? []);
 		return $redactor;
-	}
-
-
-	/**
-	 * Returns keysToHide, in production mode with the session cookie and the cookie headers.
-	 * @return string[]
-	 */
-	private function getKeysToHide(): array
-	{
-		return $this->productionMode
-			? [...$this->keysToHide, 'cookie', 'set-cookie', 'http_cookie', session_name()]
-			: $this->keysToHide;
 	}
 
 

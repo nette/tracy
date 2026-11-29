@@ -27,10 +27,25 @@ final class Redactor
 		'authorization', 'credential', 'credentials', 'dsn', 'creditcard', 'credit card', 'cc', 'pin', 'PHP_AUTH_DIGEST',
 	];
 
+	/** request variables that CGI, web servers and PHP put into $_SERVER; any other name is an environment variable */
+	private const ServerVariables = [
+		'AUTH_TYPE', 'CONTENT_LENGTH', 'CONTENT_TYPE', 'GATEWAY_INTERFACE', 'PATH_INFO', 'PATH_TRANSLATED', 'QUERY_STRING',
+		'REMOTE_ADDR', 'REMOTE_HOST', 'REMOTE_IDENT', 'REMOTE_USER', 'REQUEST_METHOD', 'SCRIPT_NAME', 'SERVER_NAME',
+		'SERVER_PORT', 'SERVER_PROTOCOL', 'SERVER_SOFTWARE',
+		'CONTEXT_DOCUMENT_ROOT', 'CONTEXT_PREFIX', 'DOCUMENT_ROOT', 'DOCUMENT_URI', 'HTTPS', 'REDIRECT_STATUS', 'REDIRECT_URL',
+		'REMOTE_PORT', 'REQUEST_SCHEME', 'REQUEST_URI', 'SCRIPT_FILENAME', 'SCRIPT_URI', 'SCRIPT_URL', 'SERVER_ADDR',
+		'SERVER_ADMIN', 'SERVER_SIGNATURE', 'UNIQUE_ID',
+		'PHP_SELF', 'PHP_AUTH_USER', 'PHP_AUTH_PW', 'PHP_AUTH_DIGEST', 'REQUEST_TIME', 'REQUEST_TIME_FLOAT', 'FCGI_ROLE',
+		'ORIG_PATH_INFO', 'ORIG_PATH_TRANSLATED', 'ORIG_SCRIPT_NAME', 'ORIG_SCRIPT_FILENAME', 'argv', 'argc',
+	];
+
 	private const MaxCollectDepth = 10;
 
 	/** @var array<string, true>  whole keys and Class::$property entries, lowercase */
 	private array $keys = [];
+
+	/** @var array<string, true>  names of environment variables, case-sensitive */
+	private array $environment = [];
 
 	/** finds words of any entry among the words of a key */
 	private ?string $pattern;
@@ -66,6 +81,15 @@ final class Redactor
 
 	public function isSensitive(string $key, mixed $value = null, ?string $class = null): bool
 	{
+		return $this->isSecret($key, $value, $class) || isset($this->environment[$key]);
+	}
+
+
+	/**
+	 * Decides by the keys, the scrubber and SensitiveParameterValue; only such values are collected.
+	 */
+	private function isSecret(string $key, mixed $value, ?string $class): bool
+	{
 		return $value instanceof \SensitiveParameterValue
 			|| ($this->scrubber !== null && ($this->scrubber)($key, $value, $class))
 			|| ($this->matches[$key] ??= $this->matchKey($key))
@@ -90,6 +114,42 @@ final class Redactor
 	{
 		preg_match_all('#[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+#', $s, $m);
 		return ' ' . strtolower(implode(' ', $m[0])) . ' ';
+	}
+
+
+	/**
+	 * Hides also the session cookie and id, the Cookie and Set-Cookie headers, and environment variables found
+	 * in $_SERVER, these only under their names.
+	 */
+	public function hideCookiesAndEnvironment(): void
+	{
+		foreach (['cookie', 'set-cookie', 'http_cookie', strtolower(session_name())] as $key) {
+			$this->keys[$key] = true;
+		}
+
+		if (session_status() === PHP_SESSION_ACTIVE && strlen($id = session_id()) >= self::MinValueLength) {
+			$this->addValue($id);
+		}
+
+		foreach (array_keys($_SERVER) as $name) {
+			if (!self::isServerVariable($name = (string) $name)) {
+				$this->environment[$name] = true;
+			}
+		}
+
+		$this->matches = [];
+	}
+
+
+	/**
+	 * Recognizes a request variable also behind the REDIRECT_ prefixes Apache adds after an internal redirect.
+	 */
+	private static function isServerVariable(string $name): bool
+	{
+		return in_array($name, self::ServerVariables, true)
+			|| str_starts_with($name, 'HTTP_')
+			|| str_starts_with($name, 'SSL_')
+			|| (str_starts_with($name, 'REDIRECT_') && self::isServerVariable(substr($name, 9)));
 	}
 
 
@@ -128,7 +188,7 @@ final class Redactor
 	private function collectFrom(array $data, bool $sensitive, int $depth): void
 	{
 		foreach ($data as $key => $value) {
-			$hidden = $sensitive || $this->isSensitive((string) $key, $value);
+			$hidden = $sensitive || $this->isSecret((string) $key, $value, null);
 			if (is_string($value)) {
 				if ($hidden && strlen($value) >= self::MinValueLength) {
 					$this->addValue($value);
