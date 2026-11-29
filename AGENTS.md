@@ -80,6 +80,10 @@ Where the obvious reading of the code is wrong; each line has its seam in
 - **Logger** (`logger.md`): dedup by an `xxh128` hash of the exception chain (an
   existing report is never overwritten); email is throttled through the
   `email-sent` marker.
+- **Sensitive data** (`bluescreen.md`, `dumper.md`): `Redactor` decides by key names
+  and the scrubber; a value hidden once must not be readable anywhere else in the
+  same report, so anything that prints request data or an exception message goes
+  through it. Reports in production mode hide more.
 - **PHP <-> JS** (`js-contract.md`): the boundary is coupled purely by strings with
   no static checking. Bar, BlueScreen and `dump()` live in shadow roots
   (`document.querySelector` cannot see them, events need `Tracy.retarget()`); CSS
