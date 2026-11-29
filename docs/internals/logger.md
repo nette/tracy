@@ -30,4 +30,7 @@ after the mailer returns** — a throwing mailer leaves the window open and the
 exception propagates. An unopenable marker file silently means "no email".
 `Debugger::getLogger()` binds the logger's `directory`/`email` by reference to
 `Debugger::$logDirectory`/`$email` and hands it `Debugger::getBlueScreen()`, so
-BlueScreen panels and `keysToHide` apply to logged reports as well.
+BlueScreen panels and `keysToHide` apply to logged reports as well. The URL in the
+log line and in the e-mail is masked by `BlueScreen::getSource()`; the static
+`formatLogLine()` always takes `Debugger::getBlueScreen()`, the default mailer the
+logger's own BlueScreen if it has one.

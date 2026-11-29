@@ -315,6 +315,25 @@ final class Describer
 	}
 
 
+	/**
+	 * Hides values of query parameters whose name or any [segment] of it is sensitive, in URL or query string.
+	 */
+	public function hideSensitiveQuery(string $url): string
+	{
+		return preg_replace_callback('#(?<=^|[?&])([^&=?/]+)=([^&]*)#', function (array $m): string {
+			$name = urldecode($m[1]);
+			$value = urldecode($m[2]);
+			foreach (array_unique([$name, ...preg_split('#[[\]]+#', $name, flags: PREG_SPLIT_NO_EMPTY)]) as $key) {
+				if ($this->isSensitive($key, $value)) {
+					return $m[1] . '=' . self::HiddenValue;
+				}
+			}
+
+			return $m[0];
+		}, $url);
+	}
+
+
 	private function isSensitive(string $key, mixed $val, ?string $class = null): bool
 	{
 		return $val instanceof \SensitiveParameterValue

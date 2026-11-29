@@ -41,7 +41,7 @@ class MailSender
 		}
 
 		$mail->setSubject('PHP: An error occurred on the server ' . $host);
-		$mail->setBody(Tracy\Logger::formatMessage($message) . "\n\nsource: " . Tracy\Helpers::getSource());
+		$mail->setBody(Tracy\Logger::formatMessage($message) . "\n\nsource: " . Tracy\Debugger::getBlueScreen()->getSource());
 
 		$this->mailer->send($mail);
 	}

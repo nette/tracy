@@ -163,6 +163,17 @@ class Dumper
 
 
 	/**
+	 * Hides values of sensitive query parameters in URL or query string.
+	 * @param  array<string, mixed>  $options
+	 * @internal
+	 */
+	public static function hideSensitiveQuery(string $url, array $options = []): string
+	{
+		return (new self($options))->describer->hideSensitiveQuery($url);
+	}
+
+
+	/**
 	 * Renders <script> & <style>
 	 */
 	public static function renderAssets(): void

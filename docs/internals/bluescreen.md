@@ -62,6 +62,12 @@ internal snapshot never leaks into a dump. **BlueScreen limits are independent o
 feeds `dump()` only); `TracyExtension` pushes `keysToHide` into both, but depth and
 length only into `Debugger`.
 
+The request URL is never printed raw: the templates get it from `BlueScreen::getSource()`
+and the `REQUEST_URI`/`QUERY_STRING` rows of `$_SERVER` go through `hideSensitiveQuery()`,
+which masks values of query parameters by the same `keysToHide`/scrubber rule
+(`Describer`). `Helpers::getSource()` itself stays raw, because the "skip error"
+action has to reload the real URL.
+
 **Ordering invariant:** the shared snapshot is populated by reference *while* the
 template renders each dump; its serialized form is written only at the very end of
 `content.phtml` into `<meta itemprop=tracy-snapshot …>`. Moving that meta tag

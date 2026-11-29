@@ -1,3 +1,4 @@
+{use Tracy\BlueScreen}
 {use Tracy\Dumper}
 {varType callable $dump}
 {varType bool $showEnvironment}
@@ -27,7 +28,7 @@
 					<table class="tracy-sortable">
 						<tr n:foreach="$_SERVER as $k => $v">
 							<th>{$k}</th>
-							<td>{$dump($v, $k)}</td>
+							<td>{$dump(is_string($v) && in_array($k, BlueScreen::UrlVariables, true) ? $blueScreen->hideSensitiveQuery($v) : $v, $k)}</td>
 						</tr>
 					</table>
 				</div>

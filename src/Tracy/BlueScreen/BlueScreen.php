@@ -16,6 +16,9 @@ use const INFO_CONFIGURATION, INFO_MODULES, PHP_VERSION_ID;
  */
 class BlueScreen
 {
+	/** @internal items of $_SERVER holding a URL or a query string */
+	public const UrlVariables = ['REQUEST_URI', 'QUERY_STRING', 'REDIRECT_URL', 'REDIRECT_QUERY_STRING', 'HTTP_REFERER'];
+
 	private const MaxMessageLength = 2000;
 	private const MaxJsonBodyLength = 10_000;
 
@@ -196,7 +199,7 @@ class BlueScreen
 		$obStatus = Debugger::$obStatus;
 		$showEnvironment = $this->showEnvironment && (!str_contains($exception->getMessage(), 'Allowed memory size'));
 		$info = array_filter($this->info);
-		$source = Helpers::getSource();
+		$source = $this->getSource();
 		$lastError = $exception instanceof \ErrorException || $exception instanceof \Error
 			? null
 			: error_get_last();
@@ -210,6 +213,12 @@ class BlueScreen
 				array_map(fn($k) => strtolower(strtr(substr($k, 5), '_', '-')), array_keys($httpHeaders)),
 				$httpHeaders,
 			);
+		}
+
+		foreach ($httpHeaders as $name => $value) {
+			if (strcasecmp($name, 'Referer') === 0) {
+				$httpHeaders[$name] = $this->hideSensitiveQuery($value);
+			}
 		}
 
 		$this->snapshot = [];
@@ -497,6 +506,27 @@ class BlueScreen
 			Dumper::SCRUBBER => $this->scrubber,
 			Dumper::KEYS_TO_HIDE => $this->keysToHide,
 		], $k);
+	}
+
+
+	/**
+	 * Returns Helpers::getSource() with sensitive query parameters hidden.
+	 * @internal
+	 */
+	public function getSource(): string
+	{
+		$source = Helpers::getSource();
+		return Helpers::isCli() ? $source : $this->hideSensitiveQuery($source);
+	}
+
+
+	/** @internal */
+	public function hideSensitiveQuery(string $url): string
+	{
+		return Dumper::hideSensitiveQuery($url, [
+			Dumper::SCRUBBER => $this->scrubber,
+			Dumper::KEYS_TO_HIDE => $this->keysToHide,
+		]);
 	}
 
 
