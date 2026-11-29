@@ -60,7 +60,7 @@ all frames collapsed). The `tracy-collapsed` class itself is applied in the
 template by comparing against that index. `CodeHighlighter` tokenizes PHP, shows
 `DisplayLines` (15) lines around the error — the public `$lines` parameters of the
 `highlight*` methods are ignored — highlights the line and column, and replaces
-`/*sensitive{*/…/*}*/` regions with `*****` (`Describer::HiddenValue`) before
+`/*sensitive{*/…/*}*/` regions with `*****` (`Redactor::HiddenValue`) before
 highlighting (not for the `php: false` path). The markdown variant does
 not highlight, but its source snippets go through the same
 `CodeHighlighter::hideSensitive()`; any new place printing PHP source must too.
@@ -70,8 +70,10 @@ Two dumpers exist: `getDumper()` renders **HTML** (`BlueScreen::$maxDepth` etc.,
 `LOCATION_CLASS`, the shared `SNAPSHOT`, scrubber, `keysToHide`) and feeds the page
 templates; `getAgentDumper()` renders **text/markdown** (depth 3, no snapshot, no
 location, but the same `maxLength`, `maxItems`, scrubber and `keysToHide`) and
-feeds only the `agent.phtml` markdown variant. Note `keysToHide` includes `BlueScreen::$snapshot` itself, so the
-internal snapshot never leaks into a dump. **BlueScreen limits are independent of
+feeds only the `agent.phtml` markdown variant. `keysToHide` is `Redactor::DefaultKeys`
+(the default of `Debugger::$keysToHide` too) plus entries of its own: `BlueScreen::$snapshot`
+itself, so the internal snapshot never leaks into a dump, and `Exception::$trace`/`Error::$trace`.
+**BlueScreen limits are independent of
 `Debugger::$maxDepth/$maxLength/$maxItems/$keysToHide`** (`Debugger::dumpOptions()`
 feeds `dump()` only); `TracyExtension` pushes `keysToHide` into both, but depth and
 length only into `Debugger`.
@@ -79,7 +81,7 @@ length only into `Debugger`.
 The request URL is never printed raw: the templates get it from `BlueScreen::getSource()`
 and the `REQUEST_URI`/`QUERY_STRING` rows of `$_SERVER` go through `hideSensitiveQuery()`,
 which masks values of query parameters by the same `keysToHide`/scrubber rule
-(`Describer`). `Helpers::getSource()` itself stays raw, because the "skip error"
+(`Redactor::hideQuery()`). `Helpers::getSource()` itself stays raw, because the "skip error"
 action has to reload the real URL.
 
 **In production mode the report hides more**, because it is stored in the log directory and

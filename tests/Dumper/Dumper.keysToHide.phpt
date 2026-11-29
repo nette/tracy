@@ -66,6 +66,25 @@ Assert::equal([
 ], array_values(json_decode(explode("'", Dumper::formatSnapshotAttribute($snapshot))[1], associative: true)));
 
 
+test('keys are matched by words', function () {
+	Assert::match(
+		<<<'XX'
+			array (6)
+			   'DB_PASSWORD' => ***** (string)
+			   'userPassword' => ***** (string)
+			   'X-Api-Key' => ***** (string)
+			   'shipping' => 'a'
+			   'account' => 'b'
+			   'passenger' => 'c'
+			XX,
+		Dumper::toText(
+			['DB_PASSWORD' => 'x', 'userPassword' => 'y', 'X-Api-Key' => 'z', 'shipping' => 'a', 'account' => 'b', 'passenger' => 'c'],
+			[Dumper::KEYS_TO_HIDE => ['password', 'api key', 'pin', 'cc', 'pass']],
+		),
+	);
+});
+
+
 test('closure variables are hidden by name', function () {
 	$user = 'john';
 	$password = 'secret';
