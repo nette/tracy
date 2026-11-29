@@ -32,7 +32,7 @@ function canaryLogin(string $user, string $password, string ...$tokens): never
 	};
 	(function ($value, array $data, Closure $callback) {
 		throw new CanaryException(canaryMessage());
-	})($password, ['copy' => $tokens[1], 'json' => json_encode(['p' => $tokens[0]])], $callback);
+	})($password, ['copy' => $tokens[1], 'json' => json_encode(['p' => $tokens[0]]), 'header' => $tokens[2]], $callback);
 }
 
 
@@ -93,7 +93,7 @@ $_SERVER['HTTP_COOKIE'] = 'api_token=' . $canary['cookie'];
 
 
 try {
-	canaryLogin('john', $canary['post'], $canary['get'], $canary['cookie']);
+	canaryLogin('john', $canary['post'], $canary['get'], $canary['cookie'], $canary['bearer']);
 } catch (CanaryException $e) {
 }
 
