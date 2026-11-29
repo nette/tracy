@@ -48,7 +48,7 @@ class PsrToTracyLoggerAdapter implements Tracy\ILogger
 			$context = ['exception' => $value];
 
 		} elseif (!is_string($value)) {
-			$message = trim(Tracy\Dumper::toText($value));
+			$message = Tracy\Logger::formatMessage($value);
 			$context = [];
 
 		} else {

@@ -102,7 +102,11 @@ class Logger implements ILogger
 			$message = implode("\ncaused by ", $tmp);
 
 		} elseif (!is_string($message)) {
-			$message = Dumper::toText($message);
+			$blueScreen = Debugger::getBlueScreen();
+			$message = Dumper::toText($message, [
+				Dumper::SCRUBBER => $blueScreen->scrubber,
+				Dumper::KEYS_TO_HIDE => $blueScreen->keysToHide,
+			]);
 		}
 
 		return trim($message);
