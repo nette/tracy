@@ -127,8 +127,8 @@ final class Redactor
 			$this->keys[$key] = true;
 		}
 
-		if (session_status() === PHP_SESSION_ACTIVE && strlen($id = session_id()) >= self::MinValueLength) {
-			$this->addValue($id);
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			$this->addValue(session_id());
 		}
 
 		foreach (array_keys($_SERVER) as $name) {
@@ -190,7 +190,7 @@ final class Redactor
 		foreach ($data as $key => $value) {
 			$hidden = $sensitive || $this->isSecret((string) $key, $value, null);
 			if (is_string($value)) {
-				if ($hidden && strlen($value) >= self::MinValueLength) {
+				if ($hidden) {
 					$this->addValue($value);
 				}
 			} elseif (is_array($value) && $depth < self::MaxCollectDepth) {
@@ -201,10 +201,16 @@ final class Redactor
 
 
 	/**
-	 * Registers the value with its URL-encoded and JSON-escaped forms.
+	 * Registers the value with its URL-encoded and JSON-escaped forms, credentials after an authorization scheme also alone.
 	 */
 	private function addValue(string $value): void
 	{
+		if (strlen($value) < self::MinValueLength) {
+			return;
+		} elseif (preg_match('#^[a-z]+ (\S+)$#Di', $value, $m)) {
+			$this->addValue($m[1]);
+		}
+
 		$forms = [
 			$value,
 			urlencode($value),

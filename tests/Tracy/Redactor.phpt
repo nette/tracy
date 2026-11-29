@@ -173,6 +173,25 @@ test('only values of at least MinValueLength bytes are collected', function () {
 });
 
 
+test('credentials after an authorization scheme are collected also alone', function () {
+	$redactor = new Redactor(['authorization']);
+	$redactor->collectValues(['HTTP_AUTHORIZATION' => 'Bearer abcdef123']);
+	Assert::same('*****', $redactor->hideValues('Bearer abcdef123'));
+	Assert::same('token ***** rejected', $redactor->hideValues('token abcdef123 rejected'));
+
+	$redactor = new Redactor(['authorization']);
+	$redactor->collectValues(['authorization' => 'Bearer abc'], ['authorization' => 'two words here']);
+	Assert::same('abc words here', $redactor->hideValues('abc words here'));
+
+	$redactor = new Redactor(['authorization']);
+	foreach (['a', 'a ', ' a', 'a a'] as $fragment) {
+		$redactor->collectValues(['authorization' => str_repeat($fragment, 10000)]);
+	}
+
+	Assert::same('x', $redactor->hideValues('x'));
+});
+
+
 test('scrubber decides what is collected', function () {
 	$redactor = new Redactor([], fn(string $key, mixed $value): bool => $value === 'scrubbed-value');
 	$redactor->collectValues(['a' => 'scrubbed-value', 'b' => 'visible-value']);
