@@ -88,7 +88,10 @@ consecutive run (words split at non-alphanumerics, camelCase and letter/digit
 transitions, so `api key` matches `X-Api-Key` and `apiKey`, while `pin` does not
 match `shipping`), or a `Class::$key` entry, which matches only exactly. The
 result per key is cached in the `Redactor`, whose lifetime is one `Dumper`, or one
-BlueScreen report when it comes through the option.
+BlueScreen report when it comes through the option. nette/mcp-inspector keeps a copy
+of the core of `Redactor` (`splitWords()`, `matchKey()`, `collectFrom()`, `addValue()`,
+`hideValues()`) and the same default keys; its `tests/Redactor.phpt` compares the two,
+so a change of the rule or the defaults is ported there.
 
 Besides keys, a `Redactor` may hold **values** (`collectValues()`, filled by
 BlueScreen, see bluescreen.md): `describeVar` passes every string value through
