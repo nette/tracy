@@ -48,6 +48,9 @@ class BlueScreen
 
 	public bool $showEnvironment = true;
 
+	/** @internal hides also the session cookie and cookie headers, bound to Debugger::$productionMode */
+	public ?bool $productionMode = false;
+
 	/** @var array<\Closure(?\Throwable): ?array{tab: string, panel: string}> */
 	private array $panels = [];
 
@@ -488,7 +491,7 @@ class BlueScreen
 			Dumper::SNAPSHOT => &$this->snapshot,
 			Dumper::LOCATION => Dumper::LOCATION_CLASS,
 			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->keysToHide,
+			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
 		], $k);
 	}
 
@@ -504,7 +507,7 @@ class BlueScreen
 			Dumper::TRUNCATE => $this->maxLength,
 			Dumper::ITEMS => $this->maxItems,
 			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->keysToHide,
+			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
 		], $k);
 	}
 
@@ -525,8 +528,20 @@ class BlueScreen
 	{
 		return Dumper::hideSensitiveQuery($url, [
 			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->keysToHide,
+			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
 		]);
+	}
+
+
+	/**
+	 * Returns keysToHide, in production mode with the session cookie and the cookie headers.
+	 * @return string[]
+	 */
+	private function getKeysToHide(): array
+	{
+		return $this->productionMode
+			? [...$this->keysToHide, 'cookie', 'set-cookie', 'http_cookie', session_name()]
+			: $this->keysToHide;
 	}
 
 

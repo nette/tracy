@@ -394,6 +394,7 @@ class Debugger
 				$_SERVER['SERVER_SOFTWARE'] ?? null,
 				'Tracy ' . self::Version,
 			];
+			self::$blueScreen->productionMode = &self::$productionMode;
 		}
 
 		return self::$blueScreen;

@@ -68,6 +68,12 @@ which masks values of query parameters by the same `keysToHide`/scrubber rule
 (`Describer`). `Helpers::getSource()` itself stays raw, because the "skip error"
 action has to reload the real URL.
 
+**In production mode the report hides more**, because it is stored in the log directory and
+holds data of real users. `Debugger::getBlueScreen()` binds the `@internal`
+`BlueScreen::$productionMode` by reference to `Debugger::$productionMode`, so a BlueScreen
+created by the user is never strict. The dumpers then get `keysToHide` extended by the session
+cookie (`session_name()`), the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE`.
+
 **Ordering invariant:** the shared snapshot is populated by reference *while* the
 template renders each dump; its serialized form is written only at the very end of
 `content.phtml` into `<meta itemprop=tracy-snapshot …>`. Moving that meta tag
