@@ -80,13 +80,22 @@ from `Debugger::$maxDepth` etc.; `Debugger::agentDumpOptions()` and
 `BlueScreen::getAgentDumper()` use depth 3; `BlueScreen::$maxDepth` is 5 and is
 independent of `Debugger::$max*`). Sensitive values render as `***** (type)`.
 What is sensitive is decided by `Tracy\Redactor`, the one home of the rule, which
-`Dumper` builds from `KEYS_TO_HIDE` and `SCRUBBER` and hands to the `Describer`:
+`Dumper` builds from `KEYS_TO_HIDE` and `SCRUBBER` (or takes ready-made from the
+internal `redactor` option) and hands to the `Describer`:
 a `SensitiveParameterValue`, the `scrubber`, an entry equal to the whole key
 (case-insensitively), an entry whose words occur among the key's words as a
 consecutive run (words split at non-alphanumerics, camelCase and letter/digit
 transitions, so `api key` matches `X-Api-Key` and `apiKey`, while `pin` does not
 match `shipping`), or a `Class::$key` entry, which matches only exactly. The
-result per key is cached in the `Redactor`, whose lifetime is one `Dumper`.
+result per key is cached in the `Redactor`, whose lifetime is one `Dumper`, or one
+BlueScreen report when it comes through the option.
+
+Besides keys, a `Redactor` may hold **values** (`collectValues()`, filled by
+BlueScreen, see bluescreen.md): `describeVar` passes every string value through
+`hideValues()` before it is encoded and truncated, so a collected value becomes
+`*****` inside any string, at any depth. Array keys and property names are not
+masked. Without collected values this is a no-op, which is the case for
+`Debugger::dump()`/`barDump()`.
 `Redactor::DefaultKeys` is the one default list: `Debugger::$keysToHide` is it,
 `BlueScreen::$keysToHide` extends it. Hiding covers array keys, reflected properties and the
 arrays returned by `__debugInfo`/object exporters — but **not** properties an

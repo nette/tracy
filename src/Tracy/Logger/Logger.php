@@ -163,10 +163,12 @@ class Logger implements ILogger
 	 */
 	public static function formatLogLine($message, ?string $exceptionFile = null): string
 	{
+		$blueScreen = Debugger::getBlueScreen();
+		$redactor = $blueScreen->createRedactor();
 		return implode(' ', [
 			date('[Y-m-d H-i-s]'),
-			preg_replace('#\s*\r?\n\s*#', ' ', static::formatMessage($message)),
-			' @  ' . Debugger::getBlueScreen()->getSource(),
+			preg_replace('#\s*\r?\n\s*#', ' ', $redactor->hideValues(static::formatMessage($message))),
+			' @  ' . $blueScreen->getSource($redactor),
 			$exceptionFile ? ' @@  ' . basename($exceptionFile) : null,
 		]);
 	}
@@ -274,10 +276,12 @@ class Logger implements ILogger
 	public function defaultMailer($message, string $email): void
 	{
 		$host = preg_replace('#[^\w.-]+#', '', $_SERVER['SERVER_NAME'] ?? php_uname('n'));
+		$blueScreen = $this->blueScreen ?? Debugger::getBlueScreen();
+		$redactor = $blueScreen->createRedactor();
 		mail(
 			$email,
 			"PHP: An error occurred on the server $host",
-			static::formatMessage($message) . "\n\nsource: " . ($this->blueScreen ?? Debugger::getBlueScreen())->getSource(),
+			$redactor->hideValues(static::formatMessage($message)) . "\n\nsource: " . $blueScreen->getSource($redactor),
 			implode("\r\n", [
 				'From: ' . ($this->fromEmail ?? "noreply@$host"),
 				'X-Mailer: Tracy',

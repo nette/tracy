@@ -97,3 +97,107 @@ test('pathological input', function () {
 
 	Assert::true($redactor->isSensitive(str_repeat('A', 10000) . 'Password'));
 });
+
+
+test('hideQuery() hides values of sensitive parameters, the rest of the URL is kept', function () {
+	$redactor = new Redactor(Redactor::DefaultKeys);
+	Assert::same('/a=b/?user=john&password=*****&x', $redactor->hideQuery('/a=b/?user=john&password=secret&x'));
+	Assert::same('user=john&PassWord=*****&password', $redactor->hideQuery('user=john&PassWord=secret&password'));
+	Assert::same('?pass%77ord=*****&a+b=%41', $redactor->hideQuery('?pass%77ord=secret&a+b=%41'));
+	Assert::same('?password=*****&b=1', $redactor->hideQuery('?password=&b=1'));
+	Assert::same('?password', $redactor->hideQuery('?password'));
+	Assert::same('/password=secret', $redactor->hideQuery('/password=secret'));
+});
+
+
+test('hideQuery() judges the name as a whole and by its [segments]', function () {
+	$redactor = new Redactor([...Redactor::DefaultKeys, 'a[b]']);
+	Assert::same('?a[password]=*****&a%5Bx%5D%5Bpassword%5D=*****', $redactor->hideQuery('?a[password]=1&a%5Bx%5D%5Bpassword%5D=2'));
+	Assert::same('?a[b]=*****&a[c]=3', $redactor->hideQuery('?a[b]=1&a[c]=3'));
+	Assert::same('?password[]=*****', $redactor->hideQuery('?password[]=1'));
+});
+
+
+test('hideQuery() passes decoded name and value to the scrubber', function () {
+	$args = [];
+	$redactor = new Redactor(Redactor::DefaultKeys, function (string $key, mixed $value, ?string $class) use (&$args): bool {
+		$args[] = [$key, $value, $class];
+		return $value === 'top secret';
+	});
+	Assert::same('?x%5Bk%5D=*****', $redactor->hideQuery('?x%5Bk%5D=top+secret'));
+	Assert::same([['x[k]', 'top secret', null]], $args);
+});
+
+
+test('hideQuery() with pathological input', function () {
+	$redactor = new Redactor(Redactor::DefaultKeys);
+	foreach (['&a=', '&a', '[[', '%', '?', '=', 'a'] as $fragment) {
+		$s = str_repeat($fragment, (int) ceil(10000 / strlen($fragment)));
+		Assert::same($s, $redactor->hideQuery($s));
+	}
+
+	$s = '?' . str_repeat('password=x&', 1000);
+	Assert::same('?' . str_repeat('password=*****&', 1000), $redactor->hideQuery($s));
+});
+
+
+test('hideValues() is a no-op without collected values', function () {
+	$redactor = new Redactor(['password']);
+	Assert::same('password=hunter2-secret', $redactor->hideValues('password=hunter2-secret'));
+
+	$redactor->collectValues(['user' => 'john-the-user'], []);
+	Assert::same('john-the-user', $redactor->hideValues('john-the-user'));
+});
+
+
+test('values under sensitive keys are collected at any depth', function () {
+	$redactor = new Redactor(['password', 'token']);
+	$redactor->collectValues(
+		['password' => 'first-secret', 'user' => 'john-the-user'],
+		['a' => ['b' => ['db_password' => 'second-secret']]],
+		['token' => ['x' => 'third-secret', 'y' => ['z' => 'fourth-secret']]],
+		['password' => 123_456_789, 'token' => true],
+	);
+
+	Assert::same(
+		'***** ***** ***** ***** john-the-user 123456789',
+		$redactor->hideValues('first-secret second-secret third-secret fourth-secret john-the-user 123456789'),
+	);
+});
+
+
+test('only values of at least MinValueLength bytes are collected', function () {
+	$redactor = new Redactor(['password']);
+	$redactor->collectValues(['password' => str_repeat('a', Redactor::MinValueLength - 1)], ['password' => 'bcdefg']);
+	Assert::same('aaaaa *****', $redactor->hideValues('aaaaa bcdefg'));
+});
+
+
+test('scrubber decides what is collected', function () {
+	$redactor = new Redactor([], fn(string $key, mixed $value): bool => $value === 'scrubbed-value');
+	$redactor->collectValues(['a' => 'scrubbed-value', 'b' => 'visible-value']);
+	Assert::same('***** visible-value', $redactor->hideValues('scrubbed-value visible-value'));
+});
+
+
+test('URL-encoded and JSON-escaped forms are hidden', function () {
+	$redactor = new Redactor(['password']);
+	$redactor->collectValues(['password' => 'a b/c"d~é']);
+	Assert::same('*****', $redactor->hideValues('a b/c"d~é'));
+	Assert::same('?q=*****', $redactor->hideValues('?q=' . urlencode('a b/c"d~é')));
+	Assert::same('?q=*****', $redactor->hideValues('?q=' . rawurlencode('a b/c"d~é')));
+	Assert::same('{"p":"*****"}', $redactor->hideValues(json_encode(['p' => 'a b/c"d~é'])));
+	Assert::same(
+		'{"p":"*****"}',
+		$redactor->hideValues(json_encode(['p' => 'a b/c"d~é'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+	);
+});
+
+
+test('reference cycles are walked within a depth limit', function () {
+	$data = ['password' => 'cyclic-secret'];
+	$data['self'] = &$data;
+	$redactor = new Redactor(['password']);
+	$redactor->collectValues($data);
+	Assert::same('*****', $redactor->hideValues('cyclic-secret'));
+});

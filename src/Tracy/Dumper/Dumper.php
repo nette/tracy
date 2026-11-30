@@ -203,7 +203,9 @@ class Dumper
 		$location = $options[self::LOCATION] ?? 0;
 		$location = $location === true ? ~0 : (int) $location;
 
-		$describer = $this->describer = new Describer(new Redactor($options[self::KEYS_TO_HIDE] ?? [], $options[self::SCRUBBER] ?? null));
+		$describer = $this->describer = new Describer(
+			$options['redactor'] ?? new Redactor($options[self::KEYS_TO_HIDE] ?? [], $options[self::SCRUBBER] ?? null),
+		);
 		$describer->maxDepth = (int) ($options[self::DEPTH] ?? $describer->maxDepth);
 		$describer->maxLength = (int) ($options[self::TRUNCATE] ?? $describer->maxLength);
 		$describer->maxItems = (int) ($options[self::ITEMS] ?? $describer->maxItems);

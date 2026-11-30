@@ -7,6 +7,9 @@
 
 namespace Tracy;
 
+use function is_array, is_string, strlen;
+use const JSON_INVALID_UTF8_SUBSTITUTE, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
+
 
 /**
  * Decides which data is sensitive and hides it.
@@ -16,10 +19,15 @@ final class Redactor
 {
 	public const HiddenValue = '*****';
 
+	/** shorter values are hidden only under their key */
+	public const MinValueLength = 6;
+
 	public const DefaultKeys = [
 		'password', 'passwd', 'pass', 'pwd', 'pw', 'secret', 'token', 'api key', 'apikey', 'private key', 'access key',
 		'authorization', 'credential', 'credentials', 'dsn', 'creditcard', 'credit card', 'cc', 'pin', 'PHP_AUTH_DIGEST',
 	];
+
+	private const MaxCollectDepth = 10;
 
 	/** @var array<string, true>  whole keys and Class::$property entries, lowercase */
 	private array $keys = [];
@@ -32,6 +40,9 @@ final class Redactor
 
 	/** @var ?(\Closure(string, mixed, ?string): bool) */
 	private ?\Closure $scrubber;
+
+	/** @var array<string, string>  collected values in all their forms => HiddenValue */
+	private array $values = [];
 
 
 	/**
@@ -98,5 +109,60 @@ final class Redactor
 
 			return $m[0];
 		}, $url);
+	}
+
+
+	/**
+	 * Remembers string values stored under sensitive keys at any depth, so that hideValues() hides them anywhere.
+	 * @param  mixed[]  ...$data
+	 */
+	public function collectValues(array ...$data): void
+	{
+		foreach ($data as $arr) {
+			$this->collectFrom($arr, sensitive: false, depth: 0);
+		}
+	}
+
+
+	/** @param  mixed[]  $data */
+	private function collectFrom(array $data, bool $sensitive, int $depth): void
+	{
+		foreach ($data as $key => $value) {
+			$hidden = $sensitive || $this->isSensitive((string) $key, $value);
+			if (is_string($value)) {
+				if ($hidden && strlen($value) >= self::MinValueLength) {
+					$this->addValue($value);
+				}
+			} elseif (is_array($value) && $depth < self::MaxCollectDepth) {
+				$this->collectFrom($value, $hidden, $depth + 1);
+			}
+		}
+	}
+
+
+	/**
+	 * Registers the value with its URL-encoded and JSON-escaped forms.
+	 */
+	private function addValue(string $value): void
+	{
+		$forms = [
+			$value,
+			urlencode($value),
+			rawurlencode($value),
+			substr(json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE), 1, -1),
+			substr(json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1, -1),
+		];
+		foreach ($forms as $form) {
+			$this->values[$form] = self::HiddenValue;
+		}
+	}
+
+
+	/**
+	 * Hides every occurrence of the collected values in the string.
+	 */
+	public function hideValues(string $s): string
+	{
+		return $this->values ? strtr($s, $this->values) : $s;
 	}
 }

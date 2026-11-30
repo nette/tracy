@@ -67,10 +67,10 @@ not highlight, but its source snippets go through the same
 The masking keeps the newlines of a multi-line region, so line numbers stay true.
 
 Two dumpers exist: `getDumper()` renders **HTML** (`BlueScreen::$maxDepth` etc.,
-`LOCATION_CLASS`, the shared `SNAPSHOT`, scrubber, `keysToHide`) and feeds the page
+`LOCATION_CLASS`, the shared `SNAPSHOT`) and feeds the page
 templates; `getAgentDumper()` renders **text/markdown** (depth 3, no snapshot, no
-location, but the same `maxLength`, `maxItems`, scrubber and `keysToHide`) and
-feeds only the `agent.phtml` markdown variant. `keysToHide` is `Redactor::DefaultKeys`
+location, but the same `maxLength` and `maxItems`) and
+feeds only the `agent.phtml` markdown variant. Both hide through the report's `Redactor` (below). `keysToHide` is `Redactor::DefaultKeys`
 (the default of `Debugger::$keysToHide` too) plus entries of its own: `BlueScreen::$snapshot`
 itself, so the internal snapshot never leaks into a dump, and `Exception::$trace`/`Error::$trace`.
 **BlueScreen limits are independent of
@@ -78,17 +78,11 @@ itself, so the internal snapshot never leaks into a dump, and `Exception::$trace
 feeds `dump()` only); `TracyExtension` pushes `keysToHide` into both, but depth and
 length only into `Debugger`.
 
-The request URL is never printed raw: the templates get it from `BlueScreen::getSource()`
-and the `REQUEST_URI`/`QUERY_STRING` rows of `$_SERVER` go through `hideSensitiveQuery()`,
-which masks values of query parameters by the same `keysToHide`/scrubber rule
-(`Redactor::hideQuery()`). `Helpers::getSource()` itself stays raw, because the "skip error"
-action has to reload the real URL.
-
 **In production mode the report hides more**, because it is stored in the log directory and
 holds data of real users. `Debugger::getBlueScreen()` binds the `@internal`
 `BlueScreen::$productionMode` by reference to `Debugger::$productionMode`, so a BlueScreen
-created by the user is never strict. The dumpers then get `keysToHide` extended by the session
-cookie (`session_name()`), the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE`.
+created by the user is never strict. `createRedactor()` then gets `keysToHide` extended by the
+session cookie (`session_name()`), the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE`.
 
 **Ordering invariant:** the shared snapshot is populated by reference *while* the
 template renders each dump; its serialized form is written only at the very end of
@@ -97,3 +91,27 @@ before the dumps (or dumping after it) silently breaks collapsed-dump expansion.
 dumper.js applies the snapshot to `meta.parentElement`'s subtree, so the meta must
 also stay a direct child of `div.tracy-bs#tracy-bs`, the element bluescreen.js
 moves into the `<tracy-bs>` shadow root (see js-contract.md).
+
+## What is hidden once is hidden everywhere in the report
+
+`prepareParams` creates **one `Redactor` per rendering** (`createRedactor()`), shared by the
+HTML and the markdown: it is render state in `BlueScreen::$redactor`, replaced by every
+`prepareParams()`, and passed to the templates as `$redactor`. Before anything is rendered
+it collects (`Redactor::collectValues()`) every string of at least `Redactor::MinValueLength`
+bytes that sits under a sensitive key, at any depth, of `$_GET`, `$_POST`, the JSON request
+body (`getJsonBody()`, up to 10 kB), `$_COOKIE`, `$_SERVER`, the request headers and
+`$_SESSION`. `hideValues()` then replaces each occurrence of such a value, raw, URL-encoded or JSON-escaped, with `*****` in every sink of the report:
+strings described by both dumpers (stack arguments without a name, properties, other strings
+such as `HTTP_COOKIE` or `HTTP_REFERER`), the request URL (`getSource()`, after the query
+masking of `Redactor::hideQuery()`, which also covers the `REQUEST_URI`/`QUERY_STRING` rows of
+`$_SERVER`), the exception messages (`<title>`, HTML comments,
+`formatMessage()`, markdown headings), the last muted error, the panel results and the search
+action. Sensitivity is still decided only by keys and the scrubber; this layer only spreads the
+decision. A new place printing request-derived text or an exception message must go through
+`$redactor` too. Not covered: shorter values, values in HTML-escaped form inside panel markup,
+PHP source snippets (they have `/*sensitive{*/` instead), `phpinfo()`, and the raw URL of the
+"skip error" action, which `Helpers::getSource()` keeps because it has to reload the real URL.
+
+`getDumper()`, `getAgentDumper()`, `getSource()` and `formatMessage()` use the `Redactor` of
+the rendering in progress (so a panel dumping through `getDumper()` is masked as well); called
+outside a rendering they use the one of the last rendering, or create one if there was none.
