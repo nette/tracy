@@ -126,7 +126,7 @@ final class Exposer
 		$useValue->depth = $value->depth + 1;
 		foreach ($rc->getStaticVariables() as $name => $v) {
 			$uses[] = '$' . $name;
-			$describer->addPropertyTo($useValue, '$' . $name, $v);
+			$describer->addPropertyTo($useValue, '$' . $name, $v, described: $describer->describeSensitive($name, $v));
 		}
 
 		if ($uses) {
@@ -237,11 +237,22 @@ final class Exposer
 
 	public static function exposeUri(Uri\Rfc3986\Uri|Uri\WhatWg\Url $uri, Value $value, Describer $describer): void
 	{
-		$describer->addPropertyTo($value, 'uri', $uri instanceof Uri\WhatWg\Url ? $uri->toAsciiString() : $uri->toRawString());
+		$props = [];
 		foreach ($uri->__debugInfo() as $k => $v) {
 			if ($v !== null && $v !== '') {
-				$describer->addPropertyTo($value, $k, $v);
+				$props[$k] = [$v, $describer->describeSensitive($k, $v, $uri::class)];
 			}
+		}
+
+		if (isset($props['password'][1])) {
+			$uri = $uri instanceof Uri\WhatWg\Url
+				? $uri->withPassword(Describer::HiddenValue)
+				: $uri->withUserInfo($uri->getRawUsername() . ':' . Describer::HiddenValue);
+		}
+
+		$describer->addPropertyTo($value, 'uri', $uri instanceof Uri\WhatWg\Url ? $uri->toAsciiString() : $uri->toRawString());
+		foreach ($props as $k => [$v, $described]) {
+			$describer->addPropertyTo($value, $k, $v, described: $described);
 		}
 	}
 

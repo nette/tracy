@@ -64,3 +64,51 @@ Assert::equal([
 		],
 	],
 ], array_values(json_decode(explode("'", Dumper::formatSnapshotAttribute($snapshot))[1], associative: true)));
+
+
+test('closure variables are hidden by name', function () {
+	$user = 'john';
+	$password = 'secret';
+	Assert::match(
+		<<<'XX'
+			Closure() #%d%
+			   use: $user, $password
+			   |  $user: 'john'
+			   |  $password: ***** (string)
+			XX,
+		Dumper::toText(function () use ($user, $password) {}, [Dumper::KEYS_TO_HIDE => ['password', 'use']]),
+	);
+});
+
+
+test('Uri components are hidden by name, the password also in the address', function () {
+	if (!class_exists(Uri\Rfc3986\Uri::class)) {
+		Tester\Environment::skip('Requires PHP 8.5 uri extension');
+	}
+
+	Assert::match(
+		<<<'XX'
+			Uri\Rfc3986\Uri #%d%
+			   uri: 'https://john:*****@example.com/p'
+			   scheme: 'https'
+			   username: 'john'
+			   password: ***** (string)
+			   host: 'example.com'
+			   path: '/p'
+			XX,
+		Dumper::toText(Uri\Rfc3986\Uri::parse('https://john:secret@example.com/p'), [Dumper::KEYS_TO_HIDE => ['password', 'uri']]),
+	);
+
+	Assert::match(
+		<<<'XX'
+			Uri\WhatWg\Url #%d%
+			   uri: 'https://john:*****@example.com/p'
+			   scheme: 'https'
+			   username: 'john'
+			   password: ***** (string)
+			   host: 'example.com'
+			   path: '/p'
+			XX,
+		Dumper::toText(Uri\WhatWg\Url::parse('https://john:secret@example.com/p'), [Dumper::KEYS_TO_HIDE => ['password', 'uri']]),
+	);
+});

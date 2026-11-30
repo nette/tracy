@@ -303,7 +303,7 @@ final class Describer
 	/**
 	 * Returns the hidden form of a value whose key is sensitive, otherwise null.
 	 */
-	private function describeSensitive(string $key, mixed $val, ?string $class = null): ?Value
+	public function describeSensitive(string $key, mixed $val, ?string $class = null): ?Value
 	{
 		if (!$this->isSensitive($key, $val, $class)) {
 			return null;

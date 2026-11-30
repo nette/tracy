@@ -117,10 +117,15 @@ Dumper::toText($arr, [Dumper::SCRUBBER => $scrubber]);
 Assert::same([
 	['res', null],
 	['closure', null],
+	['scrubber', null],
+	['log', null],
 	['0', null],
 	['0', null],
 	['1', null],
 	['1', null],
+	['0', null],
+	['1', null],
+	['2', null],
 	['0', null],
 	['1', null],
 ], $log);

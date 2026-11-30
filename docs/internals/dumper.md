@@ -82,7 +82,9 @@ independent of `Debugger::$max*`). Sensitive values (`SensitiveParameterValue`, 
 `scrubber`, or a key/`Class::$key` in `keysToHide`, matched case-insensitively)
 render as `***** (type)`. Hiding covers array keys, reflected properties and the
 arrays returned by `__debugInfo`/object exporters — but **not** properties an
-exporter adds via `addPropertyTo()` with the default `PropertyVirtual` type.
+exporter adds via `addPropertyTo()` with the default `PropertyVirtual` type,
+unless the exporter passes it `describeSensitive()` as `described` (closure
+`use` variables and Uri components do).
 
 **Cycles are broken at describe time (the `TypeRef` depth guard above) but
 classified at render time:** the renderer tracks `parents` (open on the current
