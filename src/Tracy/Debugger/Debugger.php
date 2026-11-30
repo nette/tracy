@@ -240,6 +240,7 @@ class Debugger
 			'Session/FileSession',
 			'Session/NativeSession',
 			'Helpers',
+			'Redactor',
 		] as $path) {
 			require_once dirname(__DIR__) . "/$path.php";
 		}

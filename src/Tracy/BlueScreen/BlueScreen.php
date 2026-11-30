@@ -7,7 +7,7 @@
 
 namespace Tracy;
 
-use function count, function_exists, in_array, is_array, strlen;
+use function count, function_exists, in_array, is_array, is_string, strlen;
 use const INFO_CONFIGURATION, INFO_MODULES, PHP_VERSION_ID;
 
 
@@ -61,6 +61,9 @@ class BlueScreen
 
 	/** @var array{0?: Dumper\Value[], 1?: mixed[]} */
 	private array $snapshot = [];
+
+	/** hides the values collected for the report being (or last) rendered */
+	private ?Redactor $redactor = null;
 
 	/** @var \WeakMap<\Fiber|\Generator, true> */
 	private \WeakMap $fibers;
@@ -207,20 +210,15 @@ class BlueScreen
 			: error_get_last();
 		$headersSent = headers_sent($headersFile, $headersLine);
 		[$generators, $fibers] = $this->findGeneratorsAndFibers($exception);
-
-		if (function_exists('apache_request_headers')) {
-			$httpHeaders = apache_request_headers();
-		} else {
-			$httpHeaders = array_filter($_SERVER, fn($k) => str_starts_with($k, 'HTTP_'), ARRAY_FILTER_USE_KEY);
-			$httpHeaders = array_combine(
-				array_map(fn($k) => strtolower(strtr(substr($k, 5), '_', '-')), array_keys($httpHeaders)),
-				$httpHeaders,
-			);
+		$redactor = $this->redactor = $this->createRedactor();
+		if ($lastError) {
+			$lastError['message'] = $redactor->hideValues($lastError['message']);
 		}
 
+		$httpHeaders = self::getHttpHeaders();
 		foreach ($httpHeaders as $name => $value) {
 			if (strcasecmp($name, 'Referer') === 0) {
-				$httpHeaders[$name] = $this->hideSensitiveQuery($value);
+				$httpHeaders[$name] = $redactor->hideQuery($value);
 			}
 		}
 
@@ -248,6 +246,7 @@ class BlueScreen
 			'obStatus' => Debugger::$obStatus,
 			'showEnvironment' => $this->showEnvironment && !str_contains($exception->getMessage(), 'Allowed memory size'),
 			'info' => array_filter($this->info),
+			'redactor' => $redactor,
 			'source' => $this->getSource(),
 			'dump' => $this->getDumper(),
 			'agentDump' => $this->getAgentDumper(),
@@ -319,6 +318,7 @@ class BlueScreen
 	 */
 	private function renderPanels(?\Throwable $ex): array
 	{
+		$redactor = $this->getRedactor();
 		$obLevel = ob_get_level();
 		$res = [];
 		foreach ($this->panels as $callback) {
@@ -327,22 +327,20 @@ class BlueScreen
 				if (empty($panel['tab']) || empty($panel['panel'])) {
 					continue;
 				}
-
-				$res[] = (object) $panel;
-				continue;
 			} catch (\Throwable $e) {
+				while (ob_get_level() > $obLevel) { // restore ob-level if broken
+					ob_end_clean();
+				}
+
+				is_callable($callback, true, $name);
+				$panel = [
+					'tab' => "Error in panel $name",
+					'panel' => nl2br(Helpers::escapeHtml($e)),
+					'agent' => Helpers::escapeMd(get_debug_type($e) . ': ' . $e->getMessage() . "\nin " . $e->getFile() . ':' . $e->getLine()),
+				];
 			}
 
-			while (ob_get_level() > $obLevel) { // restore ob-level if broken
-				ob_end_clean();
-			}
-
-			is_callable($callback, true, $name);
-			$res[] = (object) [
-				'tab' => "Error in panel $name",
-				'panel' => nl2br(Helpers::escapeHtml($e)),
-				'agent' => Helpers::escapeMd(get_debug_type($e) . ': ' . $e->getMessage() . "\nin " . $e->getFile() . ':' . $e->getLine()),
-			];
+			$res[] = (object) array_map(fn($v) => is_string($v) ? $redactor->hideValues($v) : $v, $panel);
 		}
 
 		return $res;
@@ -404,7 +402,8 @@ class BlueScreen
 		$query = ($ex instanceof \ErrorException ? '' : get_debug_type($ex) . ' ')
 			. preg_replace('#\'.*\'|".*"#Us', '', $ex->getMessage());
 		$actions[] = [
-			'link' => 'https://www.google.com/search?sourceid=tracy&q=' . urlencode($query),
+			'link' => 'https://www.google.com/search?sourceid=tracy&q='
+				. urlencode($this->getRedactor()->hideValues($query)),
 			'label' => 'search',
 			'external' => true,
 		];
@@ -540,14 +539,14 @@ class BlueScreen
 	 */
 	public function getDumper(): \Closure
 	{
+		$redactor = $this->getRedactor();
 		return fn($v, $k = null): string => Dumper::toHtml($v, [
 			Dumper::DEPTH => $this->maxDepth,
 			Dumper::TRUNCATE => $this->maxLength,
 			Dumper::ITEMS => $this->maxItems,
 			Dumper::SNAPSHOT => &$this->snapshot,
 			Dumper::LOCATION => Dumper::LOCATION_CLASS,
-			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
+			'redactor' => $redactor,
 		], $k);
 	}
 
@@ -558,31 +557,37 @@ class BlueScreen
 	 */
 	public function getAgentDumper(): \Closure
 	{
+		$redactor = $this->getRedactor();
 		return fn($v, $k = null): string => Dumper::toText($v, [
 			Dumper::DEPTH => 3,
 			Dumper::TRUNCATE => $this->maxLength,
 			Dumper::ITEMS => $this->maxItems,
-			Dumper::SCRUBBER => $this->scrubber,
-			Dumper::KEYS_TO_HIDE => $this->getKeysToHide(),
+			'redactor' => $redactor,
 		], $k);
 	}
 
 
 	/**
-	 * Returns Helpers::getSource() with sensitive query parameters hidden.
+	 * Returns Helpers::getSource() with sensitive query parameters and collected values hidden.
 	 * @internal
 	 */
-	public function getSource(): string
+	public function getSource(?Redactor $redactor = null): string
 	{
+		$redactor ??= $this->getRedactor();
 		$source = Helpers::getSource();
-		return Helpers::isCli() ? $source : $this->hideSensitiveQuery($source);
+		return $redactor->hideValues(Helpers::isCli() ? $source : $redactor->hideQuery($source));
 	}
 
 
-	/** @internal */
-	public function hideSensitiveQuery(string $url): string
+	/**
+	 * Creates the redactor of one report, holding the values found under sensitive keys of the request data.
+	 * @internal
+	 */
+	public function createRedactor(): Redactor
 	{
-		return (new Redactor($this->getKeysToHide(), $this->scrubber))->hideQuery($url);
+		$redactor = new Redactor($this->getKeysToHide(), $this->scrubber);
+		$redactor->collectValues($_GET, $_POST, self::getJsonBody() ?? [], $_COOKIE, $_SERVER, self::getHttpHeaders(), $_SESSION ?? []);
+		return $redactor;
 	}
 
 
@@ -598,9 +603,34 @@ class BlueScreen
 	}
 
 
+	/**
+	 * Returns the redactor of the report being (or last) rendered, or a new one.
+	 */
+	private function getRedactor(): Redactor
+	{
+		return $this->redactor ?? $this->createRedactor();
+	}
+
+
+	/** @return array<string, string> */
+	private static function getHttpHeaders(): array
+	{
+		if (function_exists('apache_request_headers')) {
+			return apache_request_headers();
+		}
+
+		$headers = array_filter($_SERVER, fn($k) => str_starts_with($k, 'HTTP_'), ARRAY_FILTER_USE_KEY);
+		return array_combine(
+			array_map(fn($k) => strtolower(strtr(substr($k, 5), '_', '-')), array_keys($headers)),
+			$headers,
+		);
+	}
+
+
 	public function formatMessage(\Throwable $exception): string
 	{
-		$msg = Helpers::encodeString(trim($exception->getMessage()), self::MaxMessageLength, showWhitespaces: false);
+		$msg = trim($this->getRedactor()->hideValues($exception->getMessage()));
+		$msg = Helpers::encodeString($msg, self::MaxMessageLength, showWhitespaces: false);
 
 		// highlight 'string'
 		$msg = preg_replace(

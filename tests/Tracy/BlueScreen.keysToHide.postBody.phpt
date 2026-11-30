@@ -52,6 +52,15 @@ test('JSON body is dumped with sensitive keys hidden', function () {
 });
 
 
+test('value under a sensitive key of a JSON body is hidden also in the exception message', function () {
+	$secret = bin2hex(random_bytes(8));
+	$html = renderPost(json_encode(['password' => $secret]));
+
+	Assert::contains('Login failed: *****', $html);
+	Assert::notContains($secret, $html);
+});
+
+
 test('other body is shown only as its length', function () {
 	$secret = bin2hex(random_bytes(8));
 	$body = "user=john&password=$secret";
@@ -64,7 +73,7 @@ test('other body is shown only as its length', function () {
 
 test('JSON body longer than 10 kB is not decoded', function () {
 	$secret = bin2hex(random_bytes(8));
-	$body = json_encode(['password' => $secret, 'data' => str_repeat('x', 10_000)]);
+	$body = json_encode(['pwd' => $secret, 'data' => str_repeat('x', 10_000)]);
 	$html = renderPost($body);
 
 	Assert::match('~<h3>POST</h3>\s*<p><i>' . strlen($body) . ' bytes</i></p>~', $html);

@@ -82,7 +82,7 @@ final class Describer
 			$var === null, is_bool($var) => $var,
 			is_int($var) => $this->describeInteger($var),
 			is_float($var) => $this->describeDouble($var),
-			is_string($var) => $this->describeString($var, $depth),
+			is_string($var) => $this->describeString($this->redactor->hideValues($var), $depth),
 			is_array($var) => $this->describeArray($var, $depth, $refId),
 			is_object($var) => $this->describeObject($var, $depth),
 			default => $this->describeResource($var, $depth), // open or closed resource
@@ -166,7 +166,7 @@ final class Describer
 		foreach ($arr as $k => $v) {
 			$refId = $this->getReferenceId($arr, $k);
 			$items[] = [
-				$this->describeVar($k, $depth + 1),
+				is_int($k) ? $this->describeInteger($k) : $this->describeString($k, $depth + 1),
 				$this->describeSensitive((string) $k, $v) ?? $this->describeVar($v, $depth + 1, $refId),
 			] + ($refId ? [2 => $refId] : []);
 		}

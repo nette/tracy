@@ -35,3 +35,24 @@ test('sensitive query parameters are hidden in the source URL', function () {
 
 	Assert::same("message\n\nsource: http://example.com/page?user=john&password=*****", $mailer->mail->getBody());
 });
+
+
+test('values from the request are hidden in the message and the source URL', function () {
+	$secret = bin2hex(random_bytes(8));
+	$_POST = ['password' => $secret];
+	$_SERVER['HTTP_HOST'] = 'example.com';
+	$_SERVER['REQUEST_URI'] = "/page?q=$secret";
+
+	$mailer = new class implements Mailer {
+		public ?Message $mail = null;
+
+
+		public function send(Message $mail): void
+		{
+			$this->mail = $mail;
+		}
+	};
+	(new MailSender($mailer, 'tracy@example.com', 'example.com'))->send("Invalid password $secret", 'admin@example.com');
+
+	Assert::same("Invalid password *****\n\nsource: http://example.com/page?q=*****", $mailer->mail->getBody());
+});

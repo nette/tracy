@@ -8,7 +8,9 @@
 {varType string $js}
 {varType string $source}
 {varType string $markdown}
+{varType Tracy\Redactor $redactor}
 {do $title = $blueScreen->getExceptionTitle($exception)}
+{do $message = $redactor->hideValues($exception->getMessage())}
 {do $code = $exception->getCode() ? ' #' . $exception->getCode()}
 {do $chain = Helpers::getExceptionChain($exception)}
 {* *}
@@ -22,11 +24,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="generator" content="Tracy by Nette Framework">
 
-	<title>{$title}: {$exception->getMessage()}{$code}</title>
+	<title>{$title}: {$message}{$code}</title>
 	<!-- in {$exception->getFile()}:{$exception->getLine()} -->
 	{if count($chain) > 1}
 	<!--{foreach array_slice($chain, 1) as $ex}
-	caused by {get_debug_type($ex)}: {$ex->getMessage()}{$ex->getCode() ? ' #' . $ex->getCode()}
+	caused by {get_debug_type($ex)}: {$redactor->hideValues($ex->getMessage())}{$ex->getCode() ? ' #' . $ex->getCode()}
 	{/foreach} -->
 	{/if}
 	<!-- {$source} -->
@@ -45,7 +47,7 @@
 Tracy.BlueScreen.init();
 
 {if $toScreen && Helpers::isAgent()}
-	document.title={='Tracy: ' . $title . ': ' . $exception->getMessage() . $code};
+	document.title={='Tracy: ' . $title . ': ' . $message . $code};
 	console.error({$markdown});
 {/if}
 </script>

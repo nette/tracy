@@ -2,4 +2,5 @@
 
 require __DIR__ . '/../../../vendor/autoload.php';
 
-(new Tracy\BlueScreen)->render(new Exception('Login failed'));
+$data = json_decode((string) file_get_contents('php://input'), true);
+(new Tracy\BlueScreen)->render(new Exception('Login failed: ' . ($data['password'] ?? '')));

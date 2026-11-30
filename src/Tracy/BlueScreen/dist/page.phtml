@@ -10,9 +10,11 @@ use Tracy\Helpers;
 /** @var string $js */
 /** @var string $source */
 /** @var string $markdown */
-$title = $blueScreen->getExceptionTitle($exception) /* pos 11:1 */;
-$code = $exception->getCode() ? ' #' . $exception->getCode() : null /* pos 12:1 */;
-$chain = Helpers::getExceptionChain($exception) /* pos 13:1 */;
+/** @var Tracy\Redactor $redactor */
+$title = $blueScreen->getExceptionTitle($exception) /* pos 12:1 */;
+$message = $redactor->hideValues($exception->getMessage()) /* pos 13:1 */;
+$code = $exception->getCode() ? ' #' . $exception->getCode() : null /* pos 14:1 */;
+$chain = Helpers::getExceptionChain($exception) /* pos 15:1 */;
 echo '<!DOCTYPE html><!-- "\' --></textarea></script></style></pre></xmp></a></iframe></noembed></noframes></noscript></option></select></template></title></table></p></code>
 
 <html>
@@ -23,26 +25,26 @@ echo '<!DOCTYPE html><!-- "\' --></textarea></script></style></pre></xmp></a></i
 	<meta name="generator" content="Tracy by Nette Framework">
 
 	<title>';
-echo Tracy\Helpers::escapeHtml($title) /* pos 25:9 */;
+echo Tracy\Helpers::escapeHtml($title) /* pos 27:9 */;
 echo ': ';
-echo Tracy\Helpers::escapeHtml($exception->getMessage()) /* pos 25:19 */;
-echo Tracy\Helpers::escapeHtml($code) /* pos 25:45 */;
+echo Tracy\Helpers::escapeHtml($message) /* pos 27:19 */;
+echo Tracy\Helpers::escapeHtml($code) /* pos 27:29 */;
 echo '</title>
 	<!-- in ';
-echo Tracy\Helpers::escapeHtml($exception->getFile()) /* pos 26:10 */;
+echo Tracy\Helpers::escapeHtml($exception->getFile()) /* pos 28:10 */;
 echo ':';
-echo Tracy\Helpers::escapeHtml($exception->getLine()) /* pos 26:34 */;
+echo Tracy\Helpers::escapeHtml($exception->getLine()) /* pos 28:34 */;
 echo ' -->
 ';
-if (count($chain) > 1) /* pos 27:2 */ {
+if (count($chain) > 1) /* pos 29:2 */ {
 	echo '	<!--';
-	foreach (array_slice($chain, 1) as $ex) /* pos 28:6 */ {
+	foreach (array_slice($chain, 1) as $ex) /* pos 30:6 */ {
 		echo '
 	caused by ';
-		echo Tracy\Helpers::escapeHtml(get_debug_type($ex)) /* pos 29:12 */;
+		echo Tracy\Helpers::escapeHtml(get_debug_type($ex)) /* pos 31:12 */;
 		echo ': ';
-		echo Tracy\Helpers::escapeHtml($ex->getMessage()) /* pos 29:35 */;
-		echo Tracy\Helpers::escapeHtml($ex->getCode() ? ' #' . $ex->getCode() : null) /* pos 29:54 */;
+		echo Tracy\Helpers::escapeHtml($redactor->hideValues($ex->getMessage())) /* pos 31:35 */;
+		echo Tracy\Helpers::escapeHtml($ex->getCode() ? ' #' . $ex->getCode() : null) /* pos 31:77 */;
 		echo '
 	';
 
@@ -52,18 +54,18 @@ if (count($chain) > 1) /* pos 27:2 */ {
 ';
 }
 echo '	<!-- ';
-echo Tracy\Helpers::escapeHtml($source) /* pos 32:7 */;
+echo Tracy\Helpers::escapeHtml($source) /* pos 34:7 */;
 echo ' -->
 
 	<style class="tracy-debug"';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 34:36 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 36:36 */;
 echo '>';
-echo str_replace('</', '<\\/', $css) /* pos 34:44 */;
+echo str_replace('</', '<\\/', $css) /* pos 36:44 */;
 echo '</style>
 	<style';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 35:16 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 37:16 */;
 echo '>';
-echo str_replace('</', '<\\/', $documentCss) /* pos 35:24 */;
+echo str_replace('</', '<\\/', $documentCss) /* pos 37:24 */;
 echo '</style>
 </head>
 
@@ -73,21 +75,21 @@ echo '</style>
 require __DIR__ . '/content.phtml';
 echo '
 <script';
-echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 42:16 */;
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 44:16 */;
 echo '>
 \'use strict\';
 ';
-echo str_replace(['<!--', '</s'], ['<\\!--', '<\\/s'], $js) /* pos 44:1 */;
+echo str_replace(['<!--', '</s'], ['<\\!--', '<\\/s'], $js) /* pos 46:1 */;
 echo '
 Tracy.BlueScreen.init();
 
 ';
-if ($toScreen && Helpers::isAgent()) /* pos 47:1 */ {
+if ($toScreen && Helpers::isAgent()) /* pos 49:1 */ {
 	echo 'document.title=';
-	echo Tracy\Helpers::jsonEncode('Tracy: ' . $title . ': ' . $exception->getMessage() . $code, true) /* pos 48:17 */;
+	echo Tracy\Helpers::jsonEncode('Tracy: ' . $title . ': ' . $message . $code, true) /* pos 50:17 */;
 	echo ';
 console.error(';
-	echo Tracy\Helpers::jsonEncode($markdown, true) /* pos 49:16 */;
+	echo Tracy\Helpers::jsonEncode($markdown, true) /* pos 51:16 */;
 	echo ');
 ';
 }
