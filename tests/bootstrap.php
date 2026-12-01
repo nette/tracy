@@ -32,7 +32,7 @@ function getTempDir(): string
 			Tester\Helpers::purge(dirname($dir));
 		}
 
-		@mkdir($dir); // @ directory may already exist
+		Tester\Helpers::purge($dir); // the PID may be reused, leftovers of another test must go
 	}
 
 	return $dir;
