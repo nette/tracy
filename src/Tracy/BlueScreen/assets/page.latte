@@ -28,7 +28,7 @@
 	{/if}
 	<!-- {$source} -->
 
-	<style class="tracy-debug">{str_replace('</', '<\/', $css)|noescape}</style>
+	<style class="tracy-debug" nonce={$nonce}>{str_replace('</', '<\/', $css)|noescape}</style>
 </head>
 
 

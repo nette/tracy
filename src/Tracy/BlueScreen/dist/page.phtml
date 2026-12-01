@@ -52,8 +52,10 @@ echo '	<!-- ';
 echo Tracy\Helpers::escapeHtml($source) /* pos 29:7 */;
 echo ' -->
 
-	<style class="tracy-debug">';
-echo str_replace('</', '<\\/', $css) /* pos 31:29 */;
+	<style class="tracy-debug"';
+echo ($ʟ_tmp = ($nonce)) === null ? '' : ' nonce="' . Tracy\Helpers::escapeHtml($ʟ_tmp) . '"' /* pos 31:36 */;
+echo '>';
+echo str_replace('</', '<\\/', $css) /* pos 31:44 */;
 echo '</style>
 </head>
 
