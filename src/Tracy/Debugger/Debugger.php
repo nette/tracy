@@ -17,7 +17,7 @@ use const PHP_VERSION;
  */
 class Debugger
 {
-	public const Version = '2.13-dev';
+	public const Version = '2.13.0-RC1';
 
 	/** server modes for Debugger::enable() */
 	public const
