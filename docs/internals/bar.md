@@ -48,11 +48,16 @@ panel's own markup can rely on:
   `#tracy-debug` match thanks to the `<tracy-div id="tracy-debug">` wrapper
   inside the root, and `body#tracy-debug` in the popup window.
 - **Scripts** cannot find panel elements through `document.getElementById` /
-  `querySelector`. The handles bar.js offers are `Tracy.Debug.shadow` (the open
-  root) and `Tracy.Debug.panels['tracy-debug-panel-<id>'].elem`;
-  `document.currentScript` is a copy outside the panel (`evalScripts`, see
-  js-contract.md). Listeners on the document must read the target through
-  `Tracy.retarget(e)`.
+  `querySelector`. While a panel's inline script runs, `Tracy.currentPanel` is
+  that panel's element, so the script searches within it:
+  `let panel = window.Tracy?.currentPanel ?? document;`. The fallback covers
+  older Tracy and the popup window, where bar.js is not loaded yet when the
+  scripts run and `document` is the right root. Like `document.currentScript`,
+  it is valid only during that synchronous run (null afterwards), so a script
+  stores it for its handlers. Searching the panel, not the root, matters: AJAX
+  rows repeat the same panel markup, ids included. `document.currentScript` is a
+  copy outside the panel (`evalScripts`, see js-contract.md). Listeners on the
+  document must read the target through `Tracy.retarget(e)`.
 - The panel popup window (`Panel.toWindow()`) is an ordinary document without a
   shadow root, and gets the same `shared` + `bar` sheets.
 

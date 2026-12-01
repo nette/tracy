@@ -27,8 +27,10 @@ fragments are executed by `evalScripts` — at most once each (`tracyEvaluated`
 flag, since it re-runs on every init/loadAjax), and only scripts with no `type`
 attribute or a JavaScript MIME type (a present but empty `type=""` is skipped).
 It runs a copy appended to the owner document's body, so `document.currentScript`
-is that copy, not the original inside the shadow root. A Bar panel's scripts run
-when the panel is first opened (`Panel.init`), not when the Bar loads.
+is that copy, not the original inside the shadow root; `Tracy.currentPanel` holds
+the script's enclosing `.tracy-panel` (or null) for the duration of the run. A Bar
+panel's scripts run when the panel is first opened (`Panel.init`), not when the
+Bar loads.
 
 ## Shadow DOM: three hosts, one per module
 

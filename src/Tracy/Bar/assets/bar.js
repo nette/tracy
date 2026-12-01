@@ -569,7 +569,10 @@ function evalScripts(elem) {
 			let document = script.ownerDocument;
 			let dolly = document.createElement('script');
 			dolly.textContent = Tracy.trusted.script(script.textContent);
+			let prev = Tracy.currentPanel;
+			Tracy.currentPanel = script.closest('.tracy-panel');
 			(document.body || document.documentElement).appendChild(dolly);
+			Tracy.currentPanel = prev;
 			dolly.remove();
 			script.tracyEvaluated = true;
 		}
@@ -700,6 +703,7 @@ let Tracy = window.Tracy = window.Tracy || {};
 Tracy.DebugPanel = Panel;
 Tracy.DebugBar = Bar;
 Tracy.Debug = Debug;
+Tracy.currentPanel = null; // the panel whose inline script is running
 Tracy.getAjaxHeader = () => requestId + '_' + ajaxCounter++;
 
 // dumps in the light DOM of the host page; the panel popup styles them by the bar sheet
