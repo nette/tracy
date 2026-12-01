@@ -1,5 +1,14 @@
 # Upgrading tracy/tracy
 
+## 2.12.3
+
+- **Changed** `Tracy\BlueScreen::$keysToHide` now also contains `HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION`, `PHP_AUTH_PW`, `PHP_AUTH_DIGEST` and the trace properties of `Exception` and `Error` by default, so these values in `$_SERVER` and the trace in the dump of an exception are hidden; previously they were shown (6bdd6533, 96d93504)
+- **Changed** `Tracy\BlueScreen` now shows the POST body only as a dumped array when it is JSON of up to 10 kB, respecting `Tracy\BlueScreen::$keysToHide`, and of any other body only its length; previously a raw preview of the body was shown (0edc292e)
+- **Changed** `Tracy\BlueScreen` in production mode (`Tracy\Debugger::$productionMode`) now also hides the session cookie, the `Cookie` and `Set-Cookie` headers and `HTTP_COOKIE` in reports; previously they were shown (93230c3d)
+- **Changed** `Tracy\BlueScreen` and `Tracy\Logger` now replace the values of query parameters matching `Tracy\BlueScreen::$keysToHide` or the scrubber in the source URL, the Referer and the URL items of `$_SERVER` with the hidden marker, also in the log line and the e-mail; previously the URLs were printed raw (2c1f7c8d)
+- **Changed** `Tracy\Logger::formatMessage()` now dumps a non-string value with the scrubber and `Tracy\BlueScreen::$keysToHide`, which also applies to the PSR context logged through `Tracy\Bridges\Psr\PsrToTracyLoggerAdapter`; previously such values were dumped unmasked (976dd7c7)
+- **Changed** `Tracy\Dumper` now checks static variables of closures and components of `Uri` objects against the keys to hide and the scrubber, and masks the password of a `Uri` in its address; previously they were always shown unmasked (fcf95e02)
+
 ## 2.12.1
 
 - **Changed** `Tracy\Debugger::dump()` called with `return: true` now applies `Tracy\Debugger::$keysToHide` and, in CLI, also `$maxDepth`, `$maxLength` and `$maxItems`; previously it ignored them (69f595b0)
