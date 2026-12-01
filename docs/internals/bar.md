@@ -35,6 +35,14 @@ Panel element ids are `tracy-debug-panel-<id>` with a per-partial suffix
 the DOM; bar.js keys `Debug.panels[]` and tab `rel` attributes on exactly these
 strings (see js-contract.md).
 
+The rows repeat the same panel markup, ids included, so a panel's inline script must
+search within its own panel, not the document. While it runs, `Tracy.currentPanel` is
+that panel's element: `let panel = window.Tracy?.currentPanel ?? document;`. The
+fallback covers older Tracy and the standalone BlueScreen, where the scripts run
+before the bundle and `document` is the right root. Like `document.currentScript`,
+it is valid only during that synchronous run (null afterwards), so a script stores
+it for its handlers.
+
 ## Rendering is mode-dependent
 
 `render(DeferredContent $defer)` branches on AJAX / redirect / normal HTML (the

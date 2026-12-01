@@ -547,10 +547,14 @@ class Debug {
 function evalScripts(elem) {
 	elem.querySelectorAll('script').forEach((script) => {
 		if ((!script.hasAttribute('type') || script.type === 'text/javascript' || script.type === 'application/javascript') && !script.tracyEvaluated) {
-			let document = script.ownerDocument;
+			let document = script.ownerDocument, window = document.defaultView;
+			let Tracy = window.Tracy = window.Tracy || {}; // the bundle is not loaded yet in the window of a panel
 			let dolly = document.createElement('script');
 			dolly.textContent = script.textContent;
+			let prev = Tracy.currentPanel;
+			Tracy.currentPanel = script.closest('.tracy-panel');
 			(document.body || document.documentElement).appendChild(dolly);
+			Tracy.currentPanel = prev;
 			dolly.remove();
 			script.tracyEvaluated = true;
 		}
@@ -696,4 +700,5 @@ let Tracy = window.Tracy = window.Tracy || {};
 Tracy.DebugPanel = Panel;
 Tracy.DebugBar = Bar;
 Tracy.Debug = Debug;
+Tracy.currentPanel = null; // the panel whose inline script is running
 Tracy.getAjaxHeader = () => requestId + '_' + ajaxCounter++;
