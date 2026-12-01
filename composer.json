@@ -13,7 +13,8 @@
 	"require": {
 		"php": "8.2 - 8.6",
 		"ext-session": "*",
-		"ext-json": "*"
+		"ext-json": "*",
+		"ext-tokenizer": "*"
 	},
 	"require-dev": {
 		"nette/utils": "^3.0 || ^4.0",
