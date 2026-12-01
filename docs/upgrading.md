@@ -1,5 +1,12 @@
 # Upgrading tracy/tracy
 
+## 2.13.0
+
+- **Changed** `Tracy\Bar` now renders the Bar inside the `<tracy-bar>` custom element with a shadow root, so CSS and scripts of the host page no longer reach it (`document.querySelector('#tracy-debug')` finds nothing) and its styles no longer reach the page; previously the Bar lived in the light DOM and its CSS was scoped by the `#tracy-debug` prefix; panels keep their `#tracy-debug` wrapper inside the shadow root, so a custom panel must ship its own CSS in its markup instead of relying on styles of the host page (0ce228ab, 295fc5ca)
+- **Changed** `Tracy\BlueScreen` now renders its content inside the `<tracy-bs>` custom element with a shadow root, so CSS and scripts of the host page no longer reach it; previously it lived in the light DOM and its CSS was scoped by the `#tracy-bs` prefix; update page styles or scripts that targeted `#tracy-bs` (0ce228ab, 295fc5ca)
+- **Changed** `Tracy\Debugger::dump()` now wraps an HTML dump in the `<tracy-dump>` custom element with a shadow root, so CSS and selectors of the host page no longer reach the dump; previously it was wrapped in `<tracy-div>` in the light DOM; update page styles or scripts that targeted `<tracy-div>` or the inside of a dump (0ce228ab)
+- **Changed** `Tracy\Logger::$emailSnooze` now throws `InvalidArgumentException` for a negative interval; previously an email was sent for every error; use `0` instead (2dab3a35)
+
 ## 2.12.4
 
 - **Changed** `Tracy\Dumper` now hides an HTTP header under both of its names, so the key to hide `X-Api-Key` (`Tracy\Dumper::KEYS_TO_HIDE`, `Tracy\Debugger::$keysToHide`, `Tracy\BlueScreen::$keysToHide`) also hides `HTTP_X_API_KEY` in `$_SERVER` and vice versa; previously only the listed name was hidden (502f29b8)
