@@ -16,7 +16,6 @@ use function is_array, is_string;
 
 /**
  * Tracy extension for Nette DI.
- *
  * @property object{
  *     email: string|list<string>|null,
  *     fromEmail: string|null,
