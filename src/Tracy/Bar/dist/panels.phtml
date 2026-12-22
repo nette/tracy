@@ -4,17 +4,11 @@ use Tracy\Dumper;
 /** @var string $type */
 /** @var stdClass[] $panels */
 echo "\n";
-$icons = '
-	<div class="tracy-icons">
-		<a href="#" data-tracy-action="window" title="open in window">&curren;</a>
-		<a href="#" data-tracy-action="close" title="close window">&times;</a>
-	</div>
-' /* pos 5:1 */;
+$icons = "\n\t<div class=\"tracy-icons\">\n\t\t<a href=\"#\" data-tracy-action=\"window\" title=\"open in window\">&curren;</a>\n\t\t<a href=\"#\" data-tracy-action=\"close\" title=\"close window\">&times;</a>\n\t</div>\n" /* pos 5:1 */;
 echo '<div itemscope>
 ';
 foreach ($panels as $panel) /* pos 12:2 */ {
-	$content = $panel->panel ? $panel->panel . '
-' . $icons : '' /* pos 13:3 */;
+	$content = $panel->panel ? $panel->panel . "\n" . $icons : '' /* pos 13:3 */;
 	echo '	<div';
 	echo ($ʟ_tmp = array_filter(['tracy-panel', $type !== 'ajax' ? 'tracy-panel-persist' : null, 'tracy-panel-' . $type])) ? ' class="' . Tracy\Helpers::escapeHtml(implode(' ', $ʟ_tmp)) . '"' : '' /* pos 14:15 */;
 	echo ' id="tracy-debug-panel-';

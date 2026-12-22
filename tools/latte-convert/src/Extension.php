@@ -7,6 +7,7 @@ use Latte\Compiler\{Node, NodeTraverser, PrintContext};
 use Latte\Compiler\Nodes\{AuxiliaryNode, PrintNode, TemplateNode};
 use Latte\Compiler\Nodes\Html\ExpressionAttributeNode;
 use Latte\Compiler\Nodes\Php\Expression\ArrayNode;
+use Latte\Compiler\Nodes\Php\Scalar\StringNode;
 use Latte\Essential\Nodes;
 use Latte\Runtime\HtmlHelpers;
 
@@ -56,6 +57,7 @@ class Extension extends Latte\Extension
 		return [
 			'tracyAttributes' => $this->attributePass(...),
 			'tracyPrintNode' => $this->printNodePass(...),
+			'tracyLineBreaks' => $this->lineBreakPass(...),
 		];
 	}
 
@@ -148,5 +150,21 @@ class Extension extends Latte\Extension
 
 			return null;
 		});
+	}
+
+
+	/**
+	 * Escapes line breaks in strings, their value must not depend on line endings of the compiled file.
+	 */
+	private function lineBreakPass(TemplateNode $node): void
+	{
+		(new NodeTraverser)->traverse(
+			$node,
+			fn(Node $node): ?Node => $node instanceof StringNode && str_contains($node->value, "\n")
+				? new Latte\Compiler\Nodes\Php\Expression\AuxiliaryNode(
+					fn(PrintContext $context) => $context->encodeString($node->value, '"'),
+				)
+				: null,
+		);
 	}
 }

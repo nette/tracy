@@ -110,6 +110,16 @@ test('sensitive regions are hidden in source', function () use ($blueScreen) {
 });
 
 
+test('source does not depend on line endings', function () use ($blueScreen) {
+	foreach (["\n", "\r\n"] as $eol) {
+		$file = getTempDir() . '/line-endings.php';
+		file_put_contents($file, implode($eol, ['<?php', '', '', '', '', '$line = 6;', 'return new Exception;', '']));
+		$output = $blueScreen->renderAgent(require $file);
+		Assert::contains("     6 | \$line = 6;\n►    7 | return new Exception;\n", str_replace("\r\n", "\n", $output));
+	}
+});
+
+
 test('ErrorException uses severity name', function () use ($blueScreen) {
 	$output = $blueScreen->renderAgent(new ErrorException('Bad value', 0, E_WARNING));
 	Assert::match('%A%# Warning: Bad value%A%', $output);

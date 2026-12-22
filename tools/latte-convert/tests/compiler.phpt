@@ -204,3 +204,8 @@ test('starts with <?php declare', function () {
 	$r = compile('{$x}');
 	Assert::true(str_starts_with($r, '<?php declare(strict_types=1);'));
 });
+
+test('line breaks in strings are escaped', function () {
+	$r = compileText('{do $lines = explode("\n", $code . "\r\n\$x")}');
+	Assert::contains('$lines = explode("\n", $code . "\r\n\$x")', $r);
+});

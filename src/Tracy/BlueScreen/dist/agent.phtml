@@ -24,8 +24,7 @@ echo "\n";
 $_blocks['renderSource'] = function ($file,$line) use (&$_blocks) {
 	$code = @file_get_contents($file) /* pos 19:2 */;
 	if (!$code) /* pos 20:2 */ return;
-	$srcLines = explode('
-', CodeHighlighter::hideSensitive($code)) /* pos 21:2 */;
+	$srcLines = explode("\n", CodeHighlighter::hideSensitive($code)) /* pos 21:2 */;
 	$start = (int) max(0, $line - 4) /* pos 22:2 */;
 	$end = (int) min(count($srcLines), $line + 3) /* pos 23:2 */;
 	echo '
@@ -125,8 +124,7 @@ in ';
 					$argName = $param && !$param->isVariadic() ? $param->name : $k /* pos 89:6 */;
 					$name = (is_string($argName) ? '$' : '#') . $argName /* pos 90:6 */;
 					$dump = rtrim($agentDump($v, $param->name ?? (string) $k)) /* pos 91:6 */;
-					if (str_contains($dump, '
-') || strlen($dump) > 50) /* pos 92:6 */ {
+					if (str_contains($dump, "\n") || strlen($dump) > 50) /* pos 92:6 */ {
 						$allSimple = false /* pos 93:7 */;
 					} else /* pos 94:6 */ {
 						$argParts[] = $name . ' = ' . $dump /* pos 95:7 */;
@@ -151,8 +149,7 @@ in ';
 				echo '. ';
 				echo Tracy\Helpers::escapeMd($funcName) /* pos 106:16 */;
 				echo '(';
-				echo Tracy\Helpers::escapeMd(implode(',
-', $complexArgs)) /* pos 106:28 */;
+				echo Tracy\Helpers::escapeMd(implode(",\n", $complexArgs)) /* pos 106:28 */;
 				echo ')
 ';
 			} else /* pos 107:4 */ {
