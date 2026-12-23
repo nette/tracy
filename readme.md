@@ -1,6 +1,9 @@
 [Tracy](https://tracy.nette.org) - PHP debugger
 ==============================================
 
+> [!WARNING]
+> Version 2.8 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/tracy).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/tracy/tracy.svg)](https://packagist.org/packages/tracy/tracy)
 [![Tests](https://github.com/nette/tracy/workflows/Tests/badge.svg?branch=master)](https://github.com/nette/tracy/actions)
 [![Build Status Windows](https://ci.appveyor.com/api/projects/status/github/nette/tracy?branch=master&svg=true)](https://ci.appveyor.com/project/dg/tracy/branch/master)
