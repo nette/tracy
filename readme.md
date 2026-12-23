@@ -1,6 +1,9 @@
 [Tracy](https://tracy.nette.org) - PHP debugger
 ==============================================
 
+> [!WARNING]
+> Version 2.3 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/tracy).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/tracy/tracy.svg)](https://packagist.org/packages/tracy/tracy)
 [![Build Status](https://travis-ci.org/nette/tracy.svg?branch=v2.3)](https://travis-ci.org/nette/tracy)
 [![Latest Stable Version](https://poser.pugx.org/tracy/tracy/v/stable)](https://github.com/nette/tracy/releases)
