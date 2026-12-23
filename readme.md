@@ -52,6 +52,13 @@ Tracy is compatible with PHP 8.2 to 8.6.
 
  <!---->
 
+Supported Versions
+------------------
+
+Version **2.12** is supported. Versions 2.11 and older have reached their end of support and receive no further fixes.
+
+ <!---->
+
 Usage
 -----
 
