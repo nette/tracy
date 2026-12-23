@@ -1,6 +1,9 @@
 [Tracy](https://tracy.nette.org) - PHP debugger
 ==============================================
 
+> [!WARNING]
+> Version 2.7 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/tracy).
+
 Introduction
 ------------
 
