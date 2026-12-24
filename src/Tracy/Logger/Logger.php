@@ -120,7 +120,7 @@ class Logger implements ILogger
 	{
 		return implode(' ', [
 			date('[Y-m-d H-i-s]'),
-			preg_replace('#\s*\r?\n\s*#', ' ', static::formatMessage($message)),
+			preg_replace('#[^\S\n]*+(*SKIP)\n\s*+#', ' ', static::formatMessage($message)), // (*SKIP) prevents quadratic time on a long run of spaces
 			' @  ' . Debugger::getBlueScreen()->getSource(),
 			$exceptionFile ? ' @@  ' . basename($exceptionFile) : null,
 		]);
