@@ -27,6 +27,12 @@ test('script-src with nonce', function () {
 });
 
 
+test('base64url nonce', function () {
+	header("Content-Security-Policy: script-src 'nonce-ab-c_d-1'");
+	Assert::same('ab-c_d-1', Helpers::getNonce());
+});
+
+
 test('script-src-elem with nonce', function () {
 	header("Content-Security-Policy: script-src-elem 'nonce-xyz789'");
 	Assert::same('xyz789', Helpers::getNonce());

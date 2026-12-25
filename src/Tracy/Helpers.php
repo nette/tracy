@@ -454,7 +454,7 @@ class Helpers
 	public static function getNonce(bool $attr = false): ?string
 	{
 		return preg_match(
-			'#^Content-Security-Policy(?:-Report-Only)?:.*\sscript-src(?:-elem)?\s+(?:[^;]+\s)?\'nonce-([\w+/]+=*)\'#mi',
+			'#^Content-Security-Policy(?:-Report-Only)?:.*\sscript-src(?:-elem)?\s+(?:[^;]+\s)?\'nonce-([\w+/-]+=*)\'#mi',
 			implode("\n", headers_list()),
 			$m,
 		)
