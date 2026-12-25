@@ -18,6 +18,14 @@ test('line breaks with surrounding whitespace are replaced with a space', functi
 });
 
 
+if (PHP_SAPI === 'cli') {
+	test('line breaks in the source are replaced too', function () {
+		$_SERVER['argv'] = ['script.php', "a\n[2026-01-01 00-00-00] b"];
+		Assert::match('[%a%] message  @  CLI (PID: %d%): script.php %c%a [2026-01-01 00-00-00] b%c%', Logger::formatLogLine('message'));
+	});
+}
+
+
 test('time is linear to the length of message, even without JIT', function () {
 	$start = hrtime(true);
 	$spaces = str_repeat(' ', 60_000);

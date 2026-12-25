@@ -118,12 +118,13 @@ class Logger implements ILogger
 	 */
 	public static function formatLogLine($message, ?string $exceptionFile = null): string
 	{
-		return implode(' ', [
+		$line = implode(' ', [
 			date('[Y-m-d H-i-s]'),
-			preg_replace('#[^\S\n]*+(*SKIP)\n\s*+#', ' ', static::formatMessage($message)), // (*SKIP) prevents quadratic time on a long run of spaces
+			static::formatMessage($message),
 			' @  ' . Debugger::getBlueScreen()->getSource(),
 			$exceptionFile ? ' @@  ' . basename($exceptionFile) : null,
 		]);
+		return preg_replace('#[^\S\n]*+(*SKIP)\n\s*+#', ' ', $line); // (*SKIP) prevents quadratic time on a long run of spaces
 	}
 
 
