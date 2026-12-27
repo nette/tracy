@@ -4,6 +4,7 @@ on: [push, pull_request]
 
 env:
     php-options: -d opcache.enable=0 -d zend.exception_ignore_args=0
+    COMPOSER_NO_SECURITY_BLOCKING: 1  # older versions of dependencies may have a security advisory
 
 jobs:
     tests:
