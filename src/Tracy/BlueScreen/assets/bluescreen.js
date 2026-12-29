@@ -63,6 +63,7 @@ class BlueScreen {
 		ajaxBs = document.getElementById('tracy-bs');
 		Tracy.Dumper.init(ajaxBs);
 		BlueScreen.init(true);
+		Tracy.activate(ajaxBs);
 	}
 }
 

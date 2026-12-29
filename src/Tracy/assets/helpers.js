@@ -14,6 +14,25 @@ function init() {
 
 
 let Tracy = window.Tracy = window.Tracy || {};
+
+// runs inline scripts of content inserted as HTML, the browser ignores them
+Tracy.activate = (elem) => {
+	elem.querySelectorAll('script').forEach((script) => {
+		if ((!script.hasAttribute('type') || script.type === 'text/javascript' || script.type === 'application/javascript') && !script.tracyEvaluated) {
+			let document = script.ownerDocument, window = document.defaultView;
+			let Tracy = window.Tracy = window.Tracy || {}; // the bundle is not loaded yet in the window of a panel
+			let dolly = document.createElement('script');
+			dolly.textContent = script.textContent;
+			let prev = Tracy.currentPanel;
+			Tracy.currentPanel = script.closest('.tracy-panel, .tracy-section-panel');
+			(document.body || document.documentElement).appendChild(dolly);
+			Tracy.currentPanel = prev;
+			dolly.remove();
+			script.tracyEvaluated = true;
+		}
+	});
+};
+
 if (!Tracy.helpers) {
 	init();
 	Tracy.helpers = true;

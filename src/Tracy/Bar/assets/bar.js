@@ -44,7 +44,7 @@ class Panel {
 		elem.innerHTML = elem.tracyContent = elem.dataset.tracyContent;
 		delete elem.dataset.tracyContent;
 		Tracy.Dumper.init(Debug.layer);
-		evalScripts(elem);
+		Tracy.activate(elem);
 
 		draggable(elem, {
 			handles: elem.querySelectorAll('h1'),
@@ -174,7 +174,7 @@ class Panel {
 			+ '<div class="tracy-panel tracy-mode-window" id="' + this.elem.id + '">' + this.elem.tracyContent + '</div>'
 			+ meta.outerHTML
 			+ '</tracy-div>';
-		evalScripts(doc.body);
+		Tracy.activate(doc.body);
 		if (this.elem.querySelector('h1')) {
 			doc.title = this.elem.querySelector('h1').textContent;
 		}
@@ -407,7 +407,7 @@ class Debug {
 		Debug.layer.setAttribute('id', 'tracy-debug');
 		Debug.layer.innerHTML = content;
 		(document.body || document.documentElement).appendChild(Debug.layer);
-		evalScripts(Debug.layer);
+		Tracy.activate(Debug.layer);
 		Debug.layer.style.display = 'block';
 		Debug.bar.init();
 
@@ -450,7 +450,7 @@ class Debug {
 		}
 
 		Debug.layer.insertAdjacentHTML('beforeend', content.panels);
-		evalScripts(Debug.layer);
+		Tracy.activate(Debug.layer);
 		Debug.bar.elem.insertAdjacentHTML('beforeend', content.bar);
 		let ajaxBar = Debug.bar.elem.querySelector('.tracy-row:last-child');
 
@@ -541,24 +541,6 @@ class Debug {
 		Debug.scriptElem.src = url;
 		(document.body || document.documentElement).appendChild(Debug.scriptElem);
 	}
-}
-
-
-function evalScripts(elem) {
-	elem.querySelectorAll('script').forEach((script) => {
-		if ((!script.hasAttribute('type') || script.type === 'text/javascript' || script.type === 'application/javascript') && !script.tracyEvaluated) {
-			let document = script.ownerDocument, window = document.defaultView;
-			let Tracy = window.Tracy = window.Tracy || {}; // the bundle is not loaded yet in the window of a panel
-			let dolly = document.createElement('script');
-			dolly.textContent = script.textContent;
-			let prev = Tracy.currentPanel;
-			Tracy.currentPanel = script.closest('.tracy-panel');
-			(document.body || document.documentElement).appendChild(dolly);
-			Tracy.currentPanel = prev;
-			dolly.remove();
-			script.tracyEvaluated = true;
-		}
-	});
 }
 
 

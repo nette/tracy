@@ -22,15 +22,17 @@ load-bearing names.
 
 `Tracy.Debug.loadAjax` expects an **object** `{bar, panels}` of HTML strings; the
 others take a single HTML string. Inline `<script>`s inside injected HTML
-fragments are executed by `evalScripts` — at most once each (`tracyEvaluated`
-flag, since it re-runs on every init/loadAjax), and only scripts with no `type`
-attribute or a JavaScript MIME type (a present but empty `type=""` is skipped).
-It runs a copy appended to the owner document's body, so `document.currentScript`
-is that copy, not the original inside the panel; `Tracy.currentPanel` holds the
-script's enclosing `.tracy-panel` (or null) for the duration of the run, in the
+fragments are executed by `Tracy.activate` (helpers.js) — at most once each
+(`tracyEvaluated` flag, since it re-runs on every init/loadAjax), and only scripts
+with no `type` attribute or a JavaScript MIME type (a present but empty `type=""`
+is skipped). It runs a copy appended to the owner document's body, so
+`document.currentScript` is that copy, not the original inside the panel;
+`Tracy.currentPanel` holds the script's enclosing `.tracy-panel` or, on an AJAX
+BlueScreen, `.tracy-section-panel` (or null) for the duration of the run, in the
 window the script runs in, so also in the panel popup, whose own bundle loads
-later. A Bar panel's scripts run when the panel is first opened (`Panel.init`),
-not when the Bar loads.
+later. On the standalone error page the browser runs the scripts itself, before
+the bundle. A Bar panel's scripts run when the panel is first opened
+(`Panel.init`), not when the Bar loads.
 
 ## Asset endpoints and the requestId round-trip
 
