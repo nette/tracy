@@ -171,7 +171,8 @@ class Logger implements ILogger
 	 */
 	protected function sendEmail($message): void
 	{
-		if (!$this->email || !$this->mailer) {
+		$mailer = $this->mailer;
+		if (!$this->email || !$mailer) {
 			return;
 		}
 
@@ -186,7 +187,7 @@ class Logger implements ILogger
 		$this->throttle(
 			$this->directory . '/email-sent',
 			$snooze,
-			fn() => ($this->mailer)($message, implode(', ', (array) $this->email)),
+			fn() => $mailer($message, implode(', ', (array) $this->email)),
 		);
 	}
 
@@ -209,7 +210,7 @@ class Logger implements ILogger
 			}
 
 			$stat = fstat($handle);
-			if ($stat['size'] === 0 || $stat['mtime'] + $interval < time()) {
+			if (!$stat || $stat['size'] === 0 || $stat['mtime'] + $interval < time()) {
 				$action();
 				ftruncate($handle, 0);
 				fwrite($handle, date('c'));

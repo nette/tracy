@@ -91,6 +91,11 @@ parameters:
 
 		# Latte-compiled .phtml templates: PHPStan false positives from generated code patterns
 		-
+			identifier: offsetAccess.notFound
+			message: '#^Offset ''renderSource'' might not exist on array#'
+			path: src/Tracy/BlueScreen/dist/agent.phtml
+			count: 3
+		-
 			identifier: identical.alwaysFalse
 			paths:
 				- src/Tracy/Bar/dist
