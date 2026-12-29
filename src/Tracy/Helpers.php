@@ -429,7 +429,10 @@ class Helpers
 	}
 
 
-	/** @internal */
+	/**
+	 * Returns the nonce of the Content Security Policy being sent, or null if there is none.
+	 * With $attr, returns the whole attribute for <script> and <style>.
+	 */
 	public static function getNonce(bool $attr = false): ?string
 	{
 		return preg_match(

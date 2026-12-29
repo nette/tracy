@@ -37,9 +37,11 @@ an "Error in panel" block. `addPanel` deduplicates only the same Closure instanc
 
 The `<script>` and `<style>` of a panel take two different ways. On the standalone
 error page they are part of the page rendered by PHP: the browser runs the script
-itself, before the bundle, and a strict CSP blocks both, because they carry no
-nonce. After AJAX the content goes through `Tracy.createFragment` and
-`Tracy.activate` (js-contract.md), which add the nonce and run the scripts.
+itself, before the bundle, and a strict CSP blocks both unless the panel gives them
+the nonce (`Helpers::getNonce()`). BlueScreen must not add it: it gets finished HTML,
+so a script injected through unescaped data would get the nonce too. After AJAX the
+content goes through `Tracy.createFragment` and `Tracy.activate` (js-contract.md),
+which add the nonce and run the scripts.
 
 ## Stack, highlighting, and the two dumpers
 
