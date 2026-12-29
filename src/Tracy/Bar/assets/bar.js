@@ -450,8 +450,8 @@ class Debug {
 		}
 
 		Debug.layer.insertAdjacentHTML('beforeend', content.panels);
-		Tracy.activate(Debug.layer);
 		Debug.bar.elem.insertAdjacentHTML('beforeend', content.bar);
+		Tracy.activate(Debug.layer);
 		let ajaxBar = Debug.bar.elem.querySelector('.tracy-row:last-child');
 
 		Debug.layer.querySelectorAll('.tracy-panel').forEach((panel) => {
