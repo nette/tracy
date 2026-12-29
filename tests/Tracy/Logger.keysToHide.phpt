@@ -22,10 +22,11 @@ test('default keysToHide', function () {
 test('keysToHide and scrubber of the BlueScreen', function () {
 	$blueScreen = Debugger::getBlueScreen();
 	$blueScreen->keysToHide[] = 'token';
+	$blueScreen->keysToHide[] = 'X-Api-Key';
 	$blueScreen->scrubber = fn(string $key): bool => $key === 'apiKey';
 
 	Assert::same(
-		"array (2)\n   'token' => ***** (string)\n   'apiKey' => ***** (string)",
-		Logger::formatMessage(['token' => 'abc', 'apiKey' => 'def']),
+		"array (3)\n   'token' => ***** (string)\n   'apiKey' => ***** (string)\n   'HTTP_X_API_KEY' => ***** (string)",
+		Logger::formatMessage(['token' => 'abc', 'apiKey' => 'def', 'HTTP_X_API_KEY' => 'ghi']),
 	);
 });

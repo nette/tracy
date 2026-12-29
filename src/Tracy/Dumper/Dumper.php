@@ -213,7 +213,7 @@ class Dumper
 		$describer->maxItems = (int) ($options[self::ITEMS] ?? $describer->maxItems);
 		$describer->debugInfo = (bool) ($options[self::DEBUGINFO] ?? $describer->debugInfo);
 		$describer->scrubber = $options[self::SCRUBBER] ?? $describer->scrubber;
-		$describer->keysToHide = array_flip(array_map(strtolower(...), $options[self::KEYS_TO_HIDE] ?? []));
+		$describer->keysToHide = self::prepareKeysToHide($options[self::KEYS_TO_HIDE] ?? []);
 		$describer->resourceExposers = ($options['resourceExporters'] ?? []) + self::$resources;
 		$describer->objectExposers = ($options[self::OBJECT_EXPORTERS] ?? []) + self::$objectExporters;
 		$describer->enumProperties = self::$enumProperties;
@@ -242,6 +242,24 @@ class Dumper
 		$renderer->classLocation = !(~$location & self::LOCATION_CLASS);
 		$renderer->theme = ($options[self::THEME] ?? $renderer->theme) ?: null;
 		$renderer->hash = $options[self::HASH] ?? true;
+	}
+
+
+	/**
+	 * Adds both names of an HTTP header (X-Token and HTTP_X_TOKEN) to each key.
+	 * @param  array<string|int>  $keys
+	 * @return array<string, int>
+	 */
+	private static function prepareKeysToHide(array $keys): array
+	{
+		$res = [];
+		foreach ($keys as $key) {
+			$key = strtolower((string) $key);
+			$header = strtr(preg_replace('#^http_#', '', $key), '_', '-');
+			array_push($res, $key, $header, 'http_' . strtr($header, '-', '_'));
+		}
+
+		return array_flip($res);
 	}
 
 
