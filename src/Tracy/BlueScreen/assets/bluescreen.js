@@ -59,7 +59,7 @@ class BlueScreen {
 		if (ajaxBs) {
 			ajaxBs.remove();
 		}
-		document.body.insertAdjacentHTML('beforeend', content);
+		document.body.append(Tracy.createFragment(content));
 		ajaxBs = document.getElementById('tracy-bs');
 		Tracy.Dumper.init(ajaxBs);
 		BlueScreen.init(true);

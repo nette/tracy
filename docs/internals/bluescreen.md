@@ -35,6 +35,12 @@ the exception header. Empty tab/panel results are skipped; a throwing panel beco
 an "Error in panel" block. `addPanel` deduplicates only the same Closure instance.
 (Separate from panels: `addAction`, `addFileGenerator`, `addFiber`.)
 
+The `<script>` and `<style>` of a panel take two different ways. On the standalone
+error page they are part of the page rendered by PHP: the browser runs the script
+itself, before the bundle, and a strict CSP blocks both, because they carry no
+nonce. After AJAX the content goes through `Tracy.createFragment` and
+`Tracy.activate` (js-contract.md), which add the nonce and run the scripts.
+
 ## Stack, highlighting, and the two dumpers
 
 `prepareStack` strips Tracy's own *leading* handler frames from the trace and

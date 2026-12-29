@@ -14,6 +14,17 @@ function init() {
 
 
 let Tracy = window.Tracy = window.Tracy || {};
+let nonce = document.currentScript?.nonce;
+
+// converts HTML to nodes, styles get the nonce before the browser checks them
+Tracy.createFragment = (html) => {
+	let template = document.createElement('template');
+	template.innerHTML = html;
+	if (nonce) {
+		template.content.querySelectorAll('style').forEach((style) => style.setAttribute('nonce', nonce));
+	}
+	return template.content;
+};
 
 // runs inline scripts of content inserted as HTML, the browser ignores them
 Tracy.activate = (elem) => {

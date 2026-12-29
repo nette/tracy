@@ -409,7 +409,7 @@ Content Security Policy
 -----------------------
 
 If your site uses Content Security Policy, you'll need to add `'nonce-<value>'` and `'strict-dynamic'` to `script-src` for Tracy to work properly. Some 3rd plugins may require additional directives.
-Nonce is not supported in the `style-src` directive, if you use this directive you need to add `'unsafe-inline'`, but this should be avoided in production mode.
+If you use the `style-src` directive, add the same nonce there.
 
 Configuration example for [Nette Framework](https://nette.org):
 

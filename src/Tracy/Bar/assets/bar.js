@@ -5,6 +5,7 @@
 document.cookie = navigator.webdriver ? 'tracy-webdriver=1;path=/;SameSite=Lax' : 'tracy-webdriver=;path=/;Max-Age=0;SameSite=Lax';
 
 let requestId = document.currentScript.dataset.id,
+	nonce = document.currentScript.nonce,
 	ajaxCounter = 1,
 	baseUrl = location.href.split('#')[0];
 
@@ -41,7 +42,8 @@ class Panel {
 		let elem = this.elem;
 
 		this.init = function () {};
-		elem.innerHTML = elem.tracyContent = elem.dataset.tracyContent;
+		elem.tracyContent = elem.dataset.tracyContent;
+		elem.append(Tracy.createFragment(elem.tracyContent));
 		delete elem.dataset.tracyContent;
 		Tracy.Dumper.init(Debug.layer);
 		Tracy.activate(elem);
@@ -166,14 +168,15 @@ class Panel {
 		let script = doc.createElement('script');
 		script.src = baseUrl + '_tracy_bar=js&XDEBUG_SESSION_STOP=1';
 		script.async = true;
+		script.nonce = nonce;
 		script.addEventListener('load', () => win.Tracy.Dumper.init());
 		doc.head.appendChild(script);
 
 		let meta = this.elem.parentElement.lastElementChild;
-		doc.body.innerHTML = '<tracy-div itemscope>'
+		doc.body.replaceChildren(Tracy.createFragment('<tracy-div itemscope>'
 			+ '<div class="tracy-panel tracy-mode-window" id="' + this.elem.id + '">' + this.elem.tracyContent + '</div>'
 			+ meta.outerHTML
-			+ '</tracy-div>';
+			+ '</tracy-div>'));
 		Tracy.activate(doc.body);
 		if (this.elem.querySelector('h1')) {
 			doc.title = this.elem.querySelector('h1').textContent;
@@ -405,7 +408,7 @@ class Debug {
 		Debug.panels = {};
 		Debug.layer = document.createElement('tracy-div');
 		Debug.layer.setAttribute('id', 'tracy-debug');
-		Debug.layer.innerHTML = content;
+		Debug.layer.append(Tracy.createFragment(content));
 		(document.body || document.documentElement).appendChild(Debug.layer);
 		Tracy.activate(Debug.layer);
 		Debug.layer.style.display = 'block';
@@ -449,8 +452,8 @@ class Debug {
 			});
 		}
 
-		Debug.layer.insertAdjacentHTML('beforeend', content.panels);
-		Debug.bar.elem.insertAdjacentHTML('beforeend', content.bar);
+		Debug.layer.append(Tracy.createFragment(content.panels));
+		Debug.bar.elem.append(Tracy.createFragment(content.bar));
 		Tracy.activate(Debug.layer);
 		let ajaxBar = Debug.bar.elem.querySelector('.tracy-row:last-child');
 

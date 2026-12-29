@@ -121,9 +121,14 @@ for a `Content-Security-Policy(-Report-Only)` header with a
 which case no `nonce` attribute is emitted at all. **The CSP header must
 therefore be sent before Tracy renders anything.** The nonce is re-read
 independently at every emission point (loader, `Dumper::renderAssets`, the
-BlueScreen page when rendered to screen, `error.500`, `consoleLog`); the `<style>`
-injected by the js/css bundle reads it off `document.currentScript` at runtime
-instead.
+BlueScreen page when rendered to screen, `error.500`, `consoleLog`); the js/css
+bundle reads it off `document.currentScript` at runtime instead, for the `<style>`
+it injects and for every `<style>` in the HTML of panels: an AJAX response has a
+nonce of its own, not the one of the page. The HTML of the Bar, its panels and an
+AJAX BlueScreen therefore goes to the page through `Tracy.createFragment`, never
+through `innerHTML`, which would insert the styles without the nonce. The script
+loading the bundle to the window of a panel needs the nonce too, the bundle takes
+it for its own `<style>`.
 
 ## `jsonEncode()`'s `$inScript` flag
 
