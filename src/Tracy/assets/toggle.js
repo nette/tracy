@@ -46,7 +46,8 @@ class Toggle {
 		if (!ref || ref === '#') {
 			ref = '+';
 		} else if (ref.substr(0, 1) === '#') {
-			dest = document;
+			let panel = el.closest('.tracy-panel'); // panels of AJAX requests repeat the same ids
+			dest = panel?.querySelector(ref) ? panel : document;
 		}
 		ref = ref.match(/(\^\s*([^+\s]*)\s*)?(\+\s*(\S*)\s*)?(.*)/);
 		dest = ref[1] ? dest.parentNode : dest;

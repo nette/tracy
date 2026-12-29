@@ -88,10 +88,10 @@ dumper.js consumes exactly:
 
 Toggling: the `toggle.js` contract is class `tracy-toggle` + class
 `tracy-collapsed` + an optional `data-tracy-ref` mini-selector (`^` = parent /
-`closest`, `+` = next sibling, `#…` = document scope; falls back to `href`, and
-`#`/empty means `+`). It fires bubbling `tracy-beforetoggle` / `tracy-toggle`
-CustomEvents that bar.js, bluescreen.js and dumper.js listen to — the event bus
-between the modules.
+`closest`, `+` = next sibling, `#…` = the Bar panel of the toggle, then the
+document; falls back to `href`, and `#`/empty means `+`). It fires bubbling
+`tracy-beforetoggle` / `tracy-toggle` CustomEvents that bar.js, bluescreen.js and
+dumper.js listen to — the event bus between the modules.
 
 ## Other load-bearing names
 
