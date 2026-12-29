@@ -279,7 +279,7 @@
 
 			<div>
 				<div class="tracy-tab-panel tracy-active">
-					<h3>URL <a href="%a%" target="_blank" rel="noreferrer noopener" style="font-weight: normal">%a%</a></h3>
+					<h3>URL <a href="%a%" target="_blank" rel="noreferrer noopener">%a%</a></h3>
 
 
 					<h3>$_GET</h3>

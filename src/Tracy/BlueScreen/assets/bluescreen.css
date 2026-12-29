@@ -92,6 +92,10 @@ html.tracy-bs-visible body {
 	font-weight: bold;
 }
 
+#tracy-bs .tracy-tab-panel > h3 a {
+	font-weight: normal;
+}
+
 #tracy-bs pre,
 #tracy-bs code,
 #tracy-bs table {
