@@ -55,6 +55,12 @@ composer compile-templates
   `dresscode.neon` applies. JS is linted with `@nette/eslint-plugin`.
 - Tests are Nette Tester `.phpt` using `test()` and `getTempDir()`. **CI runs both
   `php` and `php-cgi`**; UI-rendering tests need `php-cgi`.
+- JavaScript has no tests. Check a change of `assets/*.js` in the browser: on the
+  page, in a panel of an AJAX request, in the separate window of a panel, on
+  a BlueScreen both standalone and after AJAX, and all of it with a strict CSP too
+  (a nonce in `script-src` with `'strict-dynamic'` and in `style-src`; watch the
+  console for violations). The bundle is cached for 10 days, so reload without the
+  cache.
 - Templates are `.latte` (HTML-escaping) / `*.agent.latte` (text/markdown, no
   escaping) compiled to committed `.phtml` in `dist/` via
   `composer compile-templates` - edit the source, rebuild.

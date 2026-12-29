@@ -4,7 +4,17 @@ Build-time tool that compiles Tracy's `.latte` panel templates into standalone
 `.phtml` files with no Latte runtime dependency. The generated `.phtml` files
 are committed to the repo and shipped to end users.
 
-For Tracy maintainers only — end users of `tracy/tracy` never need this.
+For Tracy maintainers and authors of extensions, who ship compiled templates too.
+Users of `tracy/tracy` never need this.
+
+## Limits
+
+The result works without Latte, so a template cannot use everything:
+
+- only the tags registered in `src/Extension.php`; any other one is a compile error
+- only the filters `|noescape` and `|json`; **any other filter compiles without
+  a warning** and fails when the template is rendered
+- values in `onclick` and other attributes with JavaScript are escaped only as HTML
 
 ## Requirements
 
