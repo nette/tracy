@@ -18,7 +18,7 @@ error handler (errors within `error_reporting()` become `ErrorException`s,
 throwing panel is caught and replaced with an "Error in `<id>`" panel.
 `renderAgent()` produces the markdown line `Tracy Bar | <ms> | <MB>` plus each
 panel's *optional* `getAgentInfo()` (declared on `IBarPanel` only as `@method`,
-probed via `method_exists`).
+probed via `method_exists`); a throwing one is replaced with an error line.
 
 The built-in panels are `DefaultBarPanel`s backed by `.phtml` templates: `info` and
 `warnings` (registered when the Bar is created; `warnings` is filled by

@@ -191,9 +191,19 @@ class Bar
 		$time = number_format((microtime(as_float: true) - Debugger::$time) * 1000, 1);
 		$memory = number_format(memory_get_peak_usage() / 1_000_000, 2);
 		$parts = ["Tracy Bar | $time ms | $memory MB"];
-		foreach ($this->panels as $panel) {
-			if (method_exists($panel, 'getAgentInfo') && ($text = $panel->getAgentInfo()) !== null) {
-				$parts[] = $text;
+		$obLevel = ob_get_level();
+
+		foreach ($this->panels as $id => $panel) {
+			try {
+				if (method_exists($panel, 'getAgentInfo') && ($text = $panel->getAgentInfo()) !== null) {
+					$parts[] = $text;
+				}
+			} catch (\Throwable $e) {
+				while (ob_get_level() > $obLevel) { // restore ob-level if broken
+					ob_end_clean();
+				}
+
+				$parts[] = "Error in panel $id: {$e->getMessage()}";
 			}
 		}
 

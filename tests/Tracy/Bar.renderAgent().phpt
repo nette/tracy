@@ -96,3 +96,59 @@ test('no dumps section when empty', function () {
 		$bar->renderAgent(),
 	);
 });
+
+
+class AgentAwarePanel implements Tracy\IBarPanel
+{
+	public function getTab(): string
+	{
+		return 'tab';
+	}
+
+
+	public function getPanel(): string
+	{
+		return 'panel';
+	}
+
+
+	public function getAgentInfo(): ?string
+	{
+		return "## Queries\n\n- SELECT 1";
+	}
+}
+
+class BrokenAgentPanel implements Tracy\IBarPanel
+{
+	public function getTab(): string
+	{
+		return 'tab';
+	}
+
+
+	public function getPanel(): string
+	{
+		return 'panel';
+	}
+
+
+	public function getAgentInfo(): ?string
+	{
+		ob_start();
+		throw new RuntimeException('boom');
+	}
+}
+
+
+test('custom panel contributes, a broken panel does not kill the render', function () {
+	$bar = new Tracy\Bar;
+	$bar->addPanel(new BrokenAgentPanel, 'broken');
+	$bar->addPanel(new AgentAwarePanel, 'agent');
+	$obLevel = ob_get_level();
+
+	Assert::match(
+		"Tracy Bar | %a% ms | %a% MB\n\nError in panel broken: boom\n\n## Queries\n\n- SELECT 1\n",
+		$bar->renderAgent(),
+	);
+	Assert::same($obLevel, ob_get_level());
+});
