@@ -1,5 +1,9 @@
 # Upgrading tracy/tracy
 
+## 2.12.4
+
+- **Changed** `Tracy\Dumper` now hides an HTTP header under both of its names, so the key to hide `X-Api-Key` (`Tracy\Dumper::KEYS_TO_HIDE`, `Tracy\Debugger::$keysToHide`, `Tracy\BlueScreen::$keysToHide`) also hides `HTTP_X_API_KEY` in `$_SERVER` and vice versa; previously only the listed name was hidden (502f29b8)
+
 ## 2.12.3
 
 - **Changed** `Tracy\BlueScreen::$keysToHide` now also contains `HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION`, `PHP_AUTH_PW`, `PHP_AUTH_DIGEST` and the trace properties of `Exception` and `Error` by default, so these values in `$_SERVER` and the trace in the dump of an exception are hidden; previously they were shown (6bdd6533, 96d93504)
