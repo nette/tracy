@@ -288,6 +288,14 @@
 		font-weight: bold;
 	}
 
+	.tracy-code .tracy-dump-string {
+		color: #35D;
+	}
+
+	.tracy-code .tracy-dump-number {
+		color: #090;
+	}
+
 	.tracy-line-highlight {
 		background: #CD1818;
 		color: white;
